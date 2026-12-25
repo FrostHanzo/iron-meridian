@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {World,FH} from './world.js';import {MAPS} from './maps.js';import {getMat} from './textures.js';
+import {World,FH} from './world.js';import {MAPS} from './maps.js';import {getMat,loadScans} from './textures.js';
 import {GUNS,PRIM,SEC,ATTS,PERKS,CAMOS,buildStats,IN,STREAKS as SK,canAtt,legal,HANDLE,FIRST,buildGun} from './guns.js';
 import {SoldierView,loadSoldier,calibrate,lodGun} from './soldier.js';import {ViewModel} from './view.js';
 import {makeSky,backdrop,signMesh,FX} from './env.js';import {initAudio,play,listener,setVolume} from './audio.js';
@@ -391,7 +391,7 @@ function zoneFx(){if(zoneM)zoneM.material.uniforms.c.value.set([0x35c4d8,0xff5a3
 let loadedId=null;
 async function loadMap(id,prog){if(loadedId===id)return;const def=MAPS.find(m=>m.id===id);clearMatch();
   if(W){scene.remove(W.group);W.group.traverse(o=>o.geometry&&o.geometry.dispose());scene.remove(W.extra)}
-  W=new World(def).build();W.def=def;try{W.dress()}catch(e){console.error(e);W.s=1}prog(.05);await tick();W.buildNav();th=def.theme;th._d=V(...th.dir).normalize();prog(.1);await tick();
+  W=new World(def).build();W.def=def;try{W.dress()}catch(e){console.error(e);W.s=1}W.finish();prog(.03);await tick();await loadScans(Object.keys(W.parts));prog(.05);await tick();W.buildNav();th=def.theme;th._d=V(...th.dir).normalize();prog(.1);await tick();
   await W.bake(scene,p=>prog(.1+p*.82));
   W.extra=new THREE.Group();W.extra.add(backdrop(th,W));for(const s of W.signs)W.extra.add(signMesh(s));scene.add(W.extra);
   if(sky){scene.remove(sky);sky.geometry.dispose()}sky=makeSky(th);scene.add(sky);
@@ -400,8 +400,8 @@ async function loadMap(id,prog){if(loadedId===id)return;const def=MAPS.find(m=>m
   for(const n of Object.keys(W.parts))getMat(n).envMapIntensity=th.env*(th.night?1:1.4);ren.toneMappingExposure=th.exp||1;hud.plan(W);loadedId=id;prog(.96);await tick();ren.compile(scene,cam);prog(1)}
 const tick=()=>new Promise(r=>setTimeout(r));
 function clearMatch(){for(const a of actors)if(a.view)a.view.dispose();actors=[];me=null;for(const n of nades)scene.remove(n.m);nades=[];for(const o of objs)if(o.m)scene.remove(o.m);objs=[];for(const t of tagsL)scene.remove(t.m);tagsL=[];for(const d of drops)scene.remove(d.m);drops=[];if(ST)ST.remote=null;hud.remote(null);hud.use(null);if(G&&G.flags)for(const f of G.flags)scene.remove(f.m);hist=[];kc=null;if(zoneM){scene.remove(zoneM);zoneM=null}if(fx)fx.clear();G=null}
-async function warm(){hud.sils(ren,vm,actors.flatMap(a=>a.ws.map(w=>w.id)));const c=myClass(),keep=me.w,n=(id,at=[],cm='none')=>{vm.setGun(id,at,cm);for(const m of[vm.knife,vm.nade,vm.mfg])m.visible=true;vm.arms.g.visible=vm.rig.visible=true;shoot()};
-  const shoot=()=>{const v=ren.getSize(new THREE.Vector2());cam.position.set(me.pos.x,me.pos.y+1.6,me.pos.z);cam.updateMatrixWorld(true);ren.shadowMap.needsUpdate=true;const q=post&&post.ok&&cfg.q!=='low';if(q)post.begin(cfg.q==='high'&&pr>.95?4:pr<.75?0:2);ren.autoClear=true;ren.render(scene,cam);ren.autoClear=false;ren.clearDepth();ren.render(vm.scene,vm.cam);if(q){ren.autoClear=true;post.end({grade:th.grade});ren.autoClear=false}};
+async function warm(){hud.sils(ren,vm,[...actors.flatMap(a=>a.ws.map(w=>w.id)),...pool.flatMap(q=>q.map(w=>w.id)),...profile.cls.flatMap(c=>[c.p,c.s].filter(Boolean).map(w=>w.id))]);const c=myClass(),keep=me.w,n=(id,at=[],cm='none')=>{vm.setGun(id,at,cm);for(const m of[vm.knife,vm.nade,vm.mfg])m.visible=true;vm.arms.g.visible=vm.rig.visible=true;shoot()};
+  const shoot=()=>{const v=ren.getSize(new THREE.Vector2());cam.position.set(me.pos.x,me.pos.y+1.6,me.pos.z);cam.updateMatrixWorld(true);ren.shadowMap.needsUpdate=true;const q=post&&post.ok&&cfg.q!=='low';if(q)post.begin(cfg.q==='high'&&pr>.95?4:pr<.75?0:2);ren.autoClear=true;ren.render(scene,cam);ren.autoClear=false;if(q){post.aoOn=pr>=.75;post.shade(cam)}ren.clearDepth();ren.render(vm.scene,vm.cam);if(q){ren.autoClear=true;post.end({grade:th.grade});ren.autoClear=false}};
   const cull=[];scene.traverse(m=>{if(m.isMesh&&m.frustumCulled){cull.push(m);m.frustumCulled=false}});for(const a of actors)a.view&&a.view.show(true);
   const L=[c.p,c.s,{id:'reaper'},{id:'thumper'},...profile.cls.map(q=>q.p)].filter(Boolean);let i=0;for(const l of L){n(l.id,l.atts||[],l.camo||'none');if(++i%2===0)await tick()}
   for(const m of cull)m.frustumCulled=true;vm.setGun(keep.id,keep.atts,keep.camo);for(const a of actors)if(a.isMe&&a.view)a.view.show(false);ren.getContext().finish();await tick()}
@@ -430,7 +430,7 @@ export function frame(now,force){const dt0=force??Math.min(.1,(now-last)/1000);l
   if(th.snow&&!state.paused)for(let i=0;i<4;i++){const c=cam.position;fx.add(c.x+(R()-.5)*24,c.y+3+R()*3,c.z+(R()-.5)*24,2.5+R(),-2-R(),1,.035,.035,1.9,1,1,1,.8,0,0,0)}
   fc++;ren.shadowMap.needsUpdate=cfg.q!=='low'||fc%2===0;ren.shadowMap.autoUpdate=false;
   let fin=false;ren.autoClear=true;if(!G&&ui.dark){if(ui.busy())ui.thumb(ren,vm);ren.setClearColor(0x15181b,1);ren.clear()}
-  else{fin=post&&post.ok&&cfg.q!=='low'&&!state.noPost;if(fin)post.begin(pr<.75?0:cfg.q==='high'&&pr>.95?4:2);ren.render(scene,cam)}
+  else{fin=post&&post.ok&&cfg.q!=='low'&&!state.noPost;if(fin){post.aoOn=pr>=.75;post.begin(pr<.75?0:cfg.q==='high'&&pr>.95?4:2)}ren.render(scene,cam);if(fin)post.shade(cam)}
   const showVm=!(ST&&ST.remote&&ST.remote.cam)&&G&&me&&(me.alive&&!kc||kc)&&!state.paused||G&&state.paused&&me&&me.alive;
   if(showVm&&vm.gun){vm.cam.updateProjectionMatrix();ren.autoClear=false;ren.clearDepth();ren.render(vm.scene,vm.cam)}
   if(fin){ren.autoClear=true;const v=me&&G;hurtF+=((v&&me.alive&&!kc?clamp(1-me.hp/70,0,1)*.55:0)-hurtF)*Math.min(1,dt*6);post.end({ads:v&&!kc&&me.alive&&!me.w.g.scope?me.ads:0,hurt:hurtF,grade:th.grade});ren.autoClear=false}

@@ -8,7 +8,7 @@ const SUNNY={sky:[0x2f6fb5,0xbcd4e4],sun:0xfff0d8,si:3.4,dir:[.5,.8,.35],env:.85
 const T=(o)=>({...SUNNY,...o});
 
 export const MAPS=[
-{id:'relay',k:[1.4,1.4],name:'Relay 9',size:'Medium',blurb:'Desert listening station. A two-floor control house splits the container yard from the motor pool.',
+{id:'relay',roofs:{n:.45,mat:'metal',tint:0xc8b8a0,pitch:.34},k:[1.4,1.4],name:'Relay 9',size:'Medium',blurb:'Desert listening station. A two-floor control house splits the container yard from the motor pool.',
  theme:T({sky:[0x3f7db8,0xe6d3b0],sun:0xffe2b4,fog:[0xdcc9a6,60,380],dir:[.55,.62,.4],back:'mesa'}),bounds:[-34,-23,34,23],
  build(m){m.ground('sand');m.perimeter('concrete',4,0xd9ccb0);m.patch(-13,9,33.5,22.6,'asphalt',0xd8d0c0);m.patch(-9.8,-6.8,9.8,6.8,'concrete',0xcfc6b2);
   m.sym(()=>{ // side buildings
@@ -28,7 +28,7 @@ export const MAPS=[
 {id:'leeward',k:[1.2,1.5],name:'Leeward',size:'Small',blurb:'A superyacht at anchor. Bow to stern in seconds, two cabins, two side decks and nowhere to hide.',
  theme:T({sky:[0x1d64b0,0xa9d2ea],fog:[0xa9cfe2,90,600],back:'sea',env:.95}),bounds:[-33,-9,33,9],
  build(m){m.ground('deck');m.perimeter('rail');
-  m.sym(()=>{m.house({mat:'stucco',x0:-21,z0:-5.8,x1:-7,z1:5.8,f:2,c:0xffffff,trim:0x2a3238,fm:'marble',ft:0xffffff,st:[-14.2,4.75,'-x'],w:'d-2.6 w2.8',e:'d2.4 W-2.6',n:'d-10 W-16',s:'w-10 w-13',w1:'W0',e1:'W0',n1:'d-18.5 w-12',s1:'w-10',p:[['z',-14,-5.5,.4,'d-3.6']],li:1.7});
+  m.sym(()=>{m.house({mat:'smooth',x0:-21,z0:-5.8,x1:-7,z1:5.8,f:2,c:0xffffff,trim:0x2a3238,fm:'marble',ft:0xffffff,st:[-14.2,4.75,'-x'],w:'d-2.6 w2.8',e:'d2.4 W-2.6',n:'d-10 W-16',s:'w-10 w-13',w1:'W0',e1:'W0',n1:'d-18.5 w-12',s1:'w-10',p:[['z',-14,-5.5,.4,'d-3.6']],li:1.7});
    m.slab(-20.5,-8,-16.5,-5.8,3.2,.18,'deck');m.railing(-20.5,-8,-16.5,-8,3.2);m.railing(-20.5,-8,-20.5,-5.8,3.2);m.railing(-16.5,-8,-16.5,-5.8,3.2);
    m.sofa(-11.8,-4.7,-8.8,-3.7);m.B(-19.6,0,2.4,-17.6,.95,3.1,'wood',0x9a6a48,1);m.B(-12.6,FY,-3,-11,FY+.9,-1.2,'plain',0x2c4a5c,1);
    m.sofa(-25.5,-1.8,-24.2,1.8);m.B(-24.1,0,-2.2,-23.8,1.15,2.2,'chrome',0xd8dcde);m.crate(-28.6,-6.4,1);m.crate(-28.6,5.8,1.1);m.sofa(-30,-1.4,-28.8,1.4);m.B(-12.6,0,7.3,-10.8,1.05,8.4,'wood',0xc89a6a);for(const y of[2.75,5.95]){m.V(-21.12,y,-5.92,-6.88,y+.34,-5.8,'plain',0x1c2a34);m.V(-21.12,y,5.8,-6.88,y+.34,5.92,'plain',0x1c2a34);m.V(-21.12,y,-5.8,-21,y+.34,5.8,'plain',0x1c2a34);m.V(-7,y,-5.8,-6.88,y+.34,5.8,'plain',0x1c2a34)}m.V(-21.6,6.4,-6.3,-6.4,6.55,6.3,'plain',0xf6f6f2);m.V(-15.5,6.9,-4.2,-14.7,8.6,-3.8,'plain',0xf4f4f0);m.V(-15.5,6.9,3.8,-14.7,8.6,4.2,'plain',0xf4f4f0);m.V(-15.7,8.5,-4.4,-14.3,8.75,4.4,'plain',0xf4f4f0);m.G(new THREE.SphereGeometry(.7,20,14),'plain',0xffffff,-15,9.3,0);m.V(-15.4,8.75,2.4,-14.6,8.95,3.6,'chrome',0xd0d4d6)});
@@ -49,7 +49,7 @@ export const MAPS=[
   m.truck(-2.2,3.4,1,0xd8d4c8,0xc85a3a);m.car(2.3,-4,1,0xe8c24a,1);m.car(3.6,9.6,1,0x3f7a8c);m.car(-3.8,-10.5,1,0xb8402f);m.barrier(0,14.6);m.barrier(0,-14.6);
   ends(m,-24.4,[-14,-8.5,2,8,15]);ends(m,-20.6,[13.5]);m.zone(0,-.3);m.zone(-14,-2);m.zone(14,2)}},
 
-{id:'casa',k:[1.35,1.35],name:'Casa Alta',size:'Medium',blurb:'A hillside villa. Marble halls look over the courtyard fountain; the garden and motor court wrap the flanks.',
+{id:'casa',roofs:{n:1,hip:1,mat:'roof',tint:0xffffff,pitch:.42},k:[1.35,1.35],name:'Casa Alta',size:'Medium',blurb:'A hillside villa. Marble halls look over the courtyard fountain; the garden and motor court wrap the flanks.',
  theme:T({sky:[0x2b74bd,0xd0dfe4],sun:0xfff2dc,back:'hills',env:.95}),bounds:[-33,-24,33,24],
  build(m){m.ground('grass');m.perimeter('stucco',4,0xf2ead8);m.patch(-12,-9,12,9,'marble',0xf4ecdc);m.patch(-32.8,-23.8,32.8,-14,'cobble',0xe8ddc8);m.patch(-32,-2.5,-12,2.5,'tile',0xe8dcc4);m.patch(12,-2.5,32,2.5,'tile',0xe8dcc4);
   m.house({mat:'stucco',x0:-12,z0:9,x1:12,z1:19,f:2,c:0xfdf8ee,fm:'marble',ft:0xffffff,rc:0xffffff,st:[-9.3,17.9,'+x'],n:'o0 W-7.5 W7.5',s:'d6',w:'d12.5',e:'d14.5 w11',n1:'d0 W-6.5 W6.5',s1:'W5',w1:'w12',e1:'W14',p:[['z',4.5,9.3,18.7,'o13.8']]});
@@ -67,7 +67,7 @@ export const MAPS=[
   m.palm(-29,-19,7);m.palm(29,4,7);m.palm(28.6,20.5,6);m.tree(-29.5,20.8,5);m.tree(29,-20,5);m.hedge(-14.8,-13.5,-14,-9,1.2);
   ends(m,-31,[-15,-8,-3.5,3.5,9,15]);m.spawn(0,-22.5,Math.PI);m.spawn(0,21.5,0);m.zone(0,-5);m.zone(0,14);m.zone(-4,-15);m.zone(19,-13)}},
 
-{id:'checkpoint',k:[1.4,1.4],name:'Checkpoint Sur',size:'Medium',blurb:'Border crossing. The inspection station is the fight; rooftops and a gas stop watch the approach.',
+{id:'checkpoint',roofs:{n:.7,mat:'roof',tint:0xf0dcc8,pitch:.42},k:[1.4,1.4],name:'Checkpoint Sur',size:'Medium',blurb:'Border crossing. The inspection station is the fight; rooftops and a gas stop watch the approach.',
  theme:T({sky:[0x4c86b6,0xe8d9bd],sun:0xffe6be,fog:[0xdccfb4,60,360],back:'mesa',dir:[-.45,.7,.5]}),bounds:[-33,-22,33,22],
  build(m){m.ground('asphalt',0xe2d9c6);m.perimeter('concrete',4.4,0xe0d4ba);m.patch(-32.9,-21.9,-10,-9,'sand');m.patch(10,9,32.9,21.9,'sand');
   // inspection canopy
@@ -84,7 +84,7 @@ export const MAPS=[
 
 {id:'terminal',k:[1.35,1.4],name:'Terminal Nine',size:'Medium',blurb:'High-speed rail hall. Fight along the platforms, through the parked train, or over the footbridge.',
  theme:T({sky:[0x4f88b4,0xcfdce2],si:3,dir:[.4,.75,-.5],back:'city',env:.8}),bounds:[-34,-21,34,21],
- build(m){m.ground('concrete',0xd2d4d2);m.perimeter('tile',5,0xe2e6e6);m.patch(-33.9,-20.9,33.9,-9.5,'tile',0xf0ece2);m.patch(-33.9,9.5,33.9,20.9,'tile',0xf0ece2);
+ build(m){m.ground('concrete',0xd2d4d2);m.perimeter('concrete',5,0xf0f2f2);m.patch(-33.9,-20.9,33.9,-9.5,'tile',0xf0ece2);m.patch(-33.9,9.5,33.9,20.9,'tile',0xf0ece2);
   // platforms with ramps of shallow steps at both ends
   m.sym(()=>{m.B(-24,0,-9.5,24,.8,-4.6,'tile',0xe4ded0);m.V(-24,.8,-5.1,24,.815,-4.7,'plain',0xdcb93a);for(let i=0;i<3;i++){m.B(-24.35-i*.35,0,-9.5,-24-i*.35,.6-i*.2,-4.6,'concrete');m.B(24+i*.35,0,-9.5,24.35+i*.35,.6-i*.2,-4.6,'concrete')}for(let i=0;i<3;i++)for(const x of[-17,0,17])m.B(x-2,0,-9.85-i*.35,x+2,.6-i*.2,-9.5-i*.35,'concrete');
    for(const x of[-21,-9.5,9.5,21]){m.B(x-.3,.8,-8.9,x+.3,6.6,-8.3,'plaster',0xf0f0ea);}m.V(-25,6.6,-10.2,25,6.85,-4.2,'metal',0xc8ccca);m.col(-25,6.6,-10.2,25,6.85,-4.2,'metal');for(const x of[-18,-6,6,18])m.lamp(x,6.5,-7.4,0xeef4ff,2);
@@ -99,7 +99,7 @@ export const MAPS=[
   m.sign('PLATFORM 9',-17,4.4,-4.1,0,5,.8,{fg:0xffffff,bg:0x2f4f66,glow:.5});m.sign('PLATFORM 9',17,4.4,4.1,Math.PI,5,.8,{fg:0xffffff,bg:0x2f4f66,glow:.5});
   ends(m,-32,[-17,-11,-6,0,6,12,17]);m.zone(0,0,0,3.5);m.zone(-5,-14.6);m.zone(5,14.6);m.zone(-11,0,.8,3.5)}},
 
-{id:'backstreets',k:[1.45,1.45],name:'Backstreets',size:'Medium',blurb:'Run-down blocks around a dry fountain. Tight alleys, laundromat windows and quick flanks.',
+{id:'backstreets',roofs:{n:.5,mat:'roof',tint:0xa8a4a4,pitch:.5},k:[1.45,1.45],name:'Backstreets',size:'Medium',blurb:'Run-down blocks around a dry fountain. Tight alleys, laundromat windows and quick flanks.',
  theme:T({sky:[0x5d8bb0,0xd9dcd4],sun:0xffeed0,fog:[0xc8ccc4,50,300],back:'city',dir:[.35,.8,.5]}),bounds:[-31,-22,31,22],
  build(m){m.ground('asphalt');m.perimeter('brick',4.6,0xffffff);m.patch(-9,-8,9,8,'cobble',0xd8d0c4);
   m.B(-2.4,0,-2.4,2.4,.65,2.4,'concrete',0xd8d0c0);m.B(-.7,.65,-.7,.7,2.6,.7,'concrete',0xe2dac8);m.sym(()=>{m.B(-7.6,0,-5.8,-5.6,.95,-5.1,'concrete',0xcfc8ba);m.B(-7.6,0,-5.1,-6.9,.95,-3,'concrete',0xcfc8ba);m.tree(-6.4,5.6,5.2);m.pole(-8.6,-8,5.2)});
@@ -115,16 +115,16 @@ export const MAPS=[
 {id:'flattop',k:[1.25,1.5],name:'Flattop',size:'Large',blurb:'Carrier flight deck. Long sightlines past parked jets, broken up by the island tower and crated ordnance.',
  theme:T({sky:[0x4a7da8,0xc4d6df],si:3.1,fog:[0xb9ccd6,90,600],back:'sea'}),bounds:[-40,-19,40,19],
  build(m){m.ground('steel',0xd0d6da);m.perimeter('rail');for(let x=-38;x<38;x+=4)m.line(x,-3.1,x+2.4,-2.85,0xd8d4c4);m.line(-39,-12.2,39,-12,0xc8a43a);m.line(-39,12,39,12.2,0xa83a2c);
-  m.house({x0:-6,z0:9.5,x1:9,z1:17.5,f:2,mat:'metal',c:0xc2c8cc,trim:0x6a7276,fm:'steel',imat:'metal',in:0xc2c8cc,st:[-3.5,16.5,'+x'],n:'d-3.6 w4',w:'d14.5',e:'d12',s:'',n1:'W-2.5 W4.5',w1:'d12.5',e1:'W13',lc:0xffe0c0});m.B(-2,6.95,11.4,5,9.2,15.4,'metal',0xb8bec2);m.V(-2.05,7.7,11.35,5.05,8.5,15.45,'plain',0x12191d);m.G(cyl(.2,.3,5),'paint',0xb8bec2,2.5,11.6,13.6);m.G(cyl(.05,.05,3),'chrome',0x9a9e9c,.5,10.6,12.4);
+  m.house({x0:-6,z0:9.5,x1:9,z1:17.5,f:2,mat:'panel',c:0xc2c8cc,trim:0x6a7276,fm:'steel',imat:'panel',in:0xc2c8cc,st:[-3.5,16.5,'+x'],n:'d-3.6 w4',w:'d14.5',e:'d12',s:'',n1:'W-2.5 W4.5',w1:'d12.5',e1:'W13',lc:0xffe0c0});m.B(-2,6.95,11.4,5,9.2,15.4,'metal',0xb8bec2);m.V(-2.05,7.7,11.35,5.05,8.5,15.45,'plain',0x12191d);m.G(cyl(.2,.3,5),'paint',0xb8bec2,2.5,11.6,13.6);m.G(cyl(.05,.05,3),'chrome',0x9a9e9c,.5,10.6,12.4);
   m.slab(-9,10.4,-6,16,3.2,.18,'metal',0xa8aeb2);m.railing(-9,10.4,-9,16,3.2);m.railing(-9,10.4,-6,10.4,3.2);
-  m.house({x0:-9,z0:-18,x1:5,z1:-11,mat:'metal',c:0xb2babf,trim:0x6a7276,fm:'steel',s:'o-6 W0',w:'d-14.5',e:'d-13.2',n:''});m.crate(-2.4,-16.4,1.2);m.crate(2.6,-13,1.1);
+  m.house({x0:-9,z0:-18,x1:5,z1:-11,mat:'panel',c:0xb2babf,trim:0x6a7276,fm:'steel',s:'o-6 W0',w:'d-14.5',e:'d-13.2',n:''});m.crate(-2.4,-16.4,1.2);m.crate(2.6,-13,1.1);
   jet(m,-19,-4.5,1);jet(m,17.5,4.2,-1);jet(m,1.5,-3.6,1,1);
   m.sym(()=>{m.container(-28,-14.4,'x',0,0x5a6a72);m.container(-17.5,-15,'z',0,0x76806a);m.container(-26,12.6,'z',0,0x6a7276,true);m.crate(-13.2,3.4,1.2);m.crate(-12,4.4,1.2);m.crate(-12.8,3.9,1,1.2);m.crate(-31,4,1.2);m.crate(-31,-6,1.2);m.crate(-22,6.4,1.1);m.B(-34.5,0,-1.6,-33.6,1.1,1.6,'paint',0xc8a43a);m.B(-16.6,0,10.2,-14,1.4,11.7,'paint',0xc8a43a);m.barrel(-10.8,-7.4,0xa83a2c);m.barrel(-10.2,-8.1,0xa83a2c);m.B(-10.5,0,7.4,-8.2,1.05,8.2,'metal',0x9aa2a6)});
   m.sym(()=>{m.B(-30,0,-8.5,-21.5,2.5,-8.2,'metal',0x8a949a);for(const x of[-29.4,-25.9,-22.4])m.V(x,0,-8.2,x+.3,2.3,-7.6,'metal',0x6a7276)});
   ends(m,-37.5,[-15,-9,-3,3,9,15]);ends(m,-22,[-17]);m.zone(0,2.8);m.zone(-2,-14.5);m.zone(1,12.6);m.zone(-20,-9)}},
 
-{id:'overpass',k:[1.25,1.45],name:'Overpass',size:'Large',blurb:'A downtown freeway after the collapse. Climb the broken deck for the angle, or push the stores below.',
- theme:T({sky:[0x6a7f92,0xe0c9a8],sun:0xffd2a0,si:3,dir:[.7,.42,.3],fog:[0xc8b89e,40,260],back:'city'}),bounds:[-38,-22,38,22],
+{id:'overpass',roofs:{n:.35,mat:'metal',tint:0xa8a49c,pitch:.3},k:[1.25,1.45],name:'Overpass',size:'Large',blurb:'A downtown freeway after the collapse. Climb the broken deck for the angle, or push the stores below.',
+ theme:T({sky:[0x5f86a8,0xd8d2c4],sun:0xffe8cc,si:3.5,dir:[.7,.42,.3],fog:[0xc6c4bc,40,260],back:'city'}),bounds:[-38,-22,38,22],
  build(m){m.ground('asphalt');m.perimeter('concrete',4.6,0xc4beb0);m.sym(()=>{m.patch(-37.9,-21.9,37.9,-9,'concrete',0xc8c2b4)});for(let x=-36;x<36;x+=5)m.line(x,-.1,x+2.6,.1,0xd8d4c4);
   // broken deck crossing the street
   m.B(-6,3.4,-14,6,4.0,14,'concrete',0xc8c2b6);m.sym(()=>{m.B(-6,4,-14,-5.7,4.95,14,'concrete',0xd4cec2);for(const z of[-11,-2.6,8]){m.B(-4.6,0,z-.6,-3.4,3.4,z+.6,'concrete',0xc8c2b6)}m.B(-5.7,4,-14,-1.6,4.95,-13.7,'concrete',0xd4cec2);m.B(1.6,4,-14,5.7,4.95,-13.7,'concrete',0xd4cec2);
@@ -140,7 +140,7 @@ export const MAPS=[
 {id:'neon',k:[1.4,1.4],name:'Neon Plaza',size:'Medium',blurb:'A pleasure district at night. Club balconies, glowing storefronts and a long promenade through the middle.',
  theme:{sky:[0x0a1022,0x33506a],sun:0xb4d0e8,si:3.0,dir:[-.4,.8,.45],env:4.2,fog:[0x24384a,26,220],back:'citynight',night:1,exp:1.5,grade:{sat:.74,con:.24,lo:[.94,1.02,1.08],hi:[1.07,1,.92]}},bounds:[-32,-22,32,22],
  build(m){const hot=0xff4a86,cy=0x4ad8ff,am=0xffb45a;m.ground('tile',0x9a9ea8);m.perimeter('metal',4.6,0x7a8088);m.patch(-6,-22,6,22,'marble',0xb8b8c0);
-  m.house({x0:-8,z0:-6,x1:8,z1:6,f:2,mat:'metal',c:0x8a909c,trim:0x2a2e38,fm:'marble',ft:0x9a9aa8,in:0x6a6a7a,st:[-3.4,-4.95,'+x'],n:'o-5.6',s:'o5.6 W0',w:'o1.6 ',e:'o-1.4 w3.8',n1:'W4',s1:'d-4 W3',w1:'W0',e1:'W1',lc:0xff7ab0,li:2.2});m.B(-3,0,.2,3,1.1,1.6,'plain',0x20242e);m.V(-3,1.1,.15,3,1.16,1.65,'emit',0x3aa8d8);m.B(3.6,FY,-.6,5.4,FY+.95,1,'plain',0x3a2a4a,1);m.slab(-6.6,6,-1.4,8.2,3.2,.18,'metal',0x8a909c);m.railing(-6.6,8.2,-1.4,8.2,3.2);m.railing(-6.6,6,-6.6,8.2,3.2);m.railing(-1.4,6,-1.4,8.2,3.2);
+  m.house({x0:-8,z0:-6,x1:8,z1:6,f:2,mat:'panel',c:0x8a909c,trim:0x2a2e38,fm:'marble',ft:0x9a9aa8,in:0x6a6a7a,st:[-3.4,-4.95,'+x'],n:'o-5.6',s:'o5.6 W0',w:'o1.6 ',e:'o-1.4 w3.8',n1:'W4',s1:'d-4 W3',w1:'W0',e1:'W1',lc:0xff7ab0,li:2.2});m.B(-3,0,.2,3,1.1,1.6,'plain',0x20242e);m.V(-3,1.1,.15,3,1.16,1.65,'emit',0x3aa8d8);m.B(3.6,FY,-.6,5.4,FY+.95,1,'plain',0x3a2a4a,1);m.slab(-6.6,6,-1.4,8.2,3.2,.18,'metal',0x8a909c);m.railing(-6.6,8.2,-1.4,8.2,3.2);m.railing(-6.6,6,-6.6,8.2,3.2);m.railing(-1.4,6,-1.4,8.2,3.2);
   m.sign('CLUB MIRAGE',0,5.7,6.1,0,8,1.2,{fg:hot,glow:3});m.sign('CLUB MIRAGE',0,5.7,-6.1,Math.PI,8,1.2,{fg:hot,glow:3});
   m.sym(()=>{m.house({mat:'stucco',x0:-26,z0:-20,x1:-12,z1:-9,f:2,c:0xb8bcc8,trim:0x2a2e38,fm:'marble',ft:0xa8a8b4,st:[-13.1,-13.2,'-z'],s:'o-22 W-16.5',e:'d-11 ',w:'d-13',s1:'W-21.5 W-16',e1:'W-13',w1:'w-14',p:[['z',-19,-19.7,-13.5,'']],lc:0xbfe4ff,li:1.8});m.B(-24.6,0,-16.8,-21,1.05,-16,'marble');m.B(-23.6,FY,-12.4,-21.6,FY+.9,-11.2,'plain',0x3a4a5a,1);
    m.house({mat:'stucco',x0:-25,z0:5,x1:-14,z1:12.5,c:0xb0a8b8,trim:0x2a2e38,fm:'tile',n:'d-22.4 W-17.5',e:'o8.8',s:'d-17',w:'w8.8',lc:0xffc890,li:1.9});m.B(-20.4,0,7.4,-17,1.05,8.2,'wood',0xa07850,1);
@@ -149,7 +149,7 @@ export const MAPS=[
   m.B(-1.4,0,-14.6,1.4,1.1,-13,'marble',0xa8a8b8);m.B(-1.4,0,13,1.4,1.1,14.6,'marble',0xa8a8b8);m.car(5.4,-19,0,0x7a1a2a);m.car(-4.8,19,0,0x1a3a5a);
   m.sym(()=>{m.pole(-28.5,1.6,4.8,0xffd0a0,2.6);m.pole(-9.6,-19.6,4.8,0xd8e4ff,2.4);m.lamp(-17.5,3.9,-8.7,0xbfe4ff,2.4,false);m.lamp(-31.4,3.4,-10,0x9ab8ff,2,false);m.lamp(-31.4,3.4,8,0xffb0d0,2,false);m.lamp(-3.4,4.2,-21.4,0xffd0a0,2.4,false)});ends(m,-30,[-18,-10,-2,2,8,17]);m.spawn(-4,-19.6,Math.PI);m.spawn(4,19.6,0);m.zone(0,-3);m.zone(0,-15.6);m.zone(0,15.6);m.zone(-22,-12.6)}},
 
-{id:'whiteout',k:[1.4,1.4],name:'Whiteout',size:'Medium',blurb:'Arctic drill camp in a squall. Warm huts, frozen fuel tanks and a generator hall in the centre lane.',
+{id:'whiteout',roofs:{n:.95,mat:'snow',tint:0xffffff,pitch:.55},k:[1.4,1.4],name:'Whiteout',size:'Medium',blurb:'Arctic drill camp in a squall. Warm huts, frozen fuel tanks and a generator hall in the centre lane.',
  theme:{sky:[0x7f97aa,0xd3dde4],sun:0xf2f4ff,si:2.1,dir:[.6,.5,-.35],env:1,fog:[0xcdd8e0,22,150],back:'snow',snow:1,grade:{sat:.86,con:.3,lo:[.88,.99,1.12],hi:[1,1,.99]}},bounds:[-33,-22,33,22],
  build(m){m.ground('snow');m.perimeter('metal',4,0xb8c4cc);
   m.house({x0:-10,z0:-5.5,x1:10,z1:5.5,mat:'metal',c:0xb0563a,trim:0xe0e4e4,fm:'steel',imat:'metal',f:2,st:[-3.4,4.4,'+x'],n:'o-6 w1',s:'o6 w-3',w:'d-3 w2',e:'d3 w-2',n1:'W4 W-5',s1:'d-6',w1:'W0',e1:'W0',lc:0xffc080,li:1.8});m.B(-2.4,0,-2.6,2.4,1.9,-.6,'paint',0x4a6a5a);m.B(-7.6,0,1.4,-6.2,1.1,3.6,'paint',0xc8a43a);m.B(4,FY,-3.6,6,FY+1,-2.2,'wood',0xa88a68,1);
@@ -159,7 +159,7 @@ export const MAPS=[
   m.container(-3.4,-14.4,'x',0,0x4f7486);m.container(4.6,-18.4,'x',0,0xb0563a);m.truck(2,14.4,0,0xb8402f,0xc8ced0);m.crate(-7.6,-10.2,1.2);m.B(-10.6,0,-19.4,-9,1.1,-15.4,'snow');m.B(6.5,0,-12.2,9.5,1.15,-10.8,'snow');m.B(-10,0,15.6,-8.4,1.15,19,'snow');m.crate(9.2,18.8,1.2);
   derrick(m,0,0,6.4);ends(m,-31,[-14,-8,-2,3,10,16]);ends(m,-11,[-20.6]);m.zone(-2,2.8);m.zone(0,-10.4);m.zone(0,10.6);m.zone(16.4,-12)}},
 
-{id:'medina',k:[1.4,1.4],name:'Medina',size:'Medium',blurb:'Old-town souk. Covered market through the centre, rooftop windows above, alleys on both sides.',
+{id:'medina',roofs:{n:.2,hip:1,mat:'roof',tint:0xf0d8c0,pitch:.4},k:[1.4,1.4],name:'Medina',size:'Medium',blurb:'Old-town souk. Covered market through the centre, rooftop windows above, alleys on both sides.',
  theme:T({sky:[0x3f80ba,0xead7b2],sun:0xffe2b0,fog:[0xe0cda8,60,340],back:'hills',dir:[-.5,.68,-.4]}),bounds:[-31,-23,31,23],
  build(m){const C=[0xecd6ac,0xe4c492,0xf2e4c8,0xd8b080];m.ground('cobble',0xf0e0c4);m.perimeter('plaster',4.6,0xe8d0a4);
   m.sym(()=>{m.house({x0:-9.5,z0:-10,x1:-2.6,z1:-2,f:2,c:C[0],trim:0x7a5a3a,st:[-8.45,-3.2,'-z'],e:'d-7.4 w-4',w:'d-5 ',s:'d-5',n:'w-6',e1:'W-6',s1:'W-5',w1:'w-4.6'});
