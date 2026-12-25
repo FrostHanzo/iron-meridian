@@ -35,8 +35,8 @@ export class ViewModel{
     this.sw.x=L(this.sw.x,Math.max(-1,Math.min(1,s.dx*.9)),1-Math.exp(-dt*8));this.sw.y=L(this.sw.y,Math.max(-1,Math.min(1,s.dy*.9)),1-Math.exp(-dt*8));
     this.bob+=dt*(s.speed*1.62);const m=this.mv*(s.air?.15:1),bA=1-a*.9,sk=S(this.spr)*(1-a),wk=m*bA*(1-sk);
     const c1=Math.sin(this.bob),c2=Math.cos(this.bob),st=Math.abs(c2);
-    const H=this.gid==='reaper'?[.17,-.25,-.36]:P?[.098,-.128,-.43]:[.112,-.150,U.butt<-.3&&U.magP[0]<0?-.40:g.cls==='Launcher'?-.3:-.325],A=[0,-U.sightY,(P?-.4:g.optic==='acog'?-.135:g.optic?-.25:-.21)+U.sightA];if(g.scope)A[2]=-.13+U.sightA;
-    let x=L(H[0],A[0],a),y=L(H[1],A[1],a),z=L(H[2],A[2],a),rx=0,ry=L(.035,0,a),rz=L(-.035,0,a);
+    const H=this.gid==='reaper'?[.17,-.25,-.36]:P?[.118,-.146,-.47]:[.142,-.172,U.butt<-.3&&U.magP[0]<0?-.47:g.cls==='Launcher'?-.36:-.42],A=[0,-U.sightY,(P?-.4:g.optic==='acog'?-.135:g.optic?-.25:-.21)+U.sightA];if(g.scope)A[2]=-.13+U.sightA;
+    let x=L(H[0],A[0],a),y=L(H[1],A[1],a),z=L(H[2],A[2],a),rx=0,ry=L(.05,0,a),rz=L(-.035,0,a);
     y-=Math.sin(a*Math.PI)*.014;rz+=Math.sin(a*Math.PI)*.085;x+=Math.sin(a*Math.PI)*.004;
     // breathing, walking, turning, strafing, jumping
     y+=Math.sin(this.t*1.5)*.0015*bA;rx+=Math.sin(this.t*1.5+.6)*.004*bA;
