@@ -82,7 +82,7 @@ export class ViewModel{
       let rh=this.place([[.0165,-.0235,.0385],[-1,.05,.03],[-.05,.17,-1],blend(GRIP.rest,GRIP.pistol,Math.max(s.firing?1:0,a*.85))]);if(rb)rh=mixH(rh,this.place(this.spot('bolt',U,g)),rb);this.arms.set(this.arms.R,rh.p,rh.q,rh.G,SHR,PR);
       this.knife.visible=M>.04&&M<.72;this.nade.visible=N>.03&&N<.70}else this.knife.visible=this.nade.visible=false;
     this.cam.updateMatrixWorld(true);
-    this.sun.position.copy(sunDir).multiplyScalar(5);this.sun.intensity=light.sun;this.edge.intensity=.35+Math.min(1.0,light.a*.7);this.sun.color.copy(light.sunC);this.lamp.color.setRGB(light.r,light.g,light.b);this.lamp.groundColor.copy(this.lamp.color).multiplyScalar(.5);this.lamp.intensity=2.4;for(const q of this.arms.mats)q.envMapIntensity=Math.min(1.7,light.a)}
+    this.sun.position.copy(sunDir).multiplyScalar(5);this.sun.intensity=Math.min(3.4,light.sun);this.edge.intensity=.35+Math.min(1.0,light.a*.7);this.sun.color.copy(light.sunC);{const m=Math.max(light.r,light.g,light.b,.001),k=Math.min(1,.55/m),g=(light.r+light.g+light.b)/3;this.lamp.color.setRGB((light.r*.55+g*.45)*k,(light.g*.55+g*.45)*k,(light.b*.55+g*.45)*k)}this.lamp.groundColor.copy(this.lamp.color).multiplyScalar(.5);this.lamp.intensity=2.4;for(const q of this.arms.mats)q.envMapIntensity=Math.min(1.1,light.a)}
 }
 const V3=a=>new THREE.Vector3(a[0],a[1],a[2]),P2=U=>U.pistol,SHL=V3([-.21,-.33,.10]),SHR=V3([.235,-.33,.13]),PL=V3([-.55,-1,.1]),PR=V3([.75,-1,.1]);
 const mixH=(a,b,t)=>({p:a.p.clone().lerp(b.p,t),q:a.q.clone().slerp(b.q,t),G:blend(a.G,b.G,t)});
