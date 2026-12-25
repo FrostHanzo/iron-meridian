@@ -1,0 +1,83 @@
+{
+  "name": "iron-meridian",
+  "productName": "Iron Meridian",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Iron Meridian for Windows",
+  "author": "Matthew Dornick",
+  "homepage": "https://github.com/FrostHanzo/iron-meridian",
+  "main": "main.js",
+  "game": {
+    "id": "iron-meridian",
+    "appId": "io.github.frosthanzo.ironmeridian",
+    "title": "Iron Meridian",
+    "color": "#0b0f12",
+    "from": ".."
+  },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.frosthanzo.ironmeridian",
+    "productName": "Iron Meridian",
+    "copyright": "© 2026 Matthew Dornick",
+    "files": [
+      "main.js",
+      "icon.png",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "..",
+        "to": "game",
+        "filter": [
+          "index.html",
+          "game.js",
+          "app.js",
+          "fonts.css",
+          "icons/**",
+          "*.txt"
+        ]
+      }
+    ],
+    "electronLanguages": [
+      "en-US"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.png",
+      "artifactName": "Iron-Meridian-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "shortcutName": "Iron Meridian",
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "FrostHanzo",
+      "repo": "iron-meridian",
+      "releaseType": "release"
+    }
+  }
+}
