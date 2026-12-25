@@ -20,12 +20,12 @@ export class Post{
         c*=mix(lo,hi,smoothstep(.02,.72,l));c=mix(c,c*c*(3.-2.*c),con);
         c*=1.-.40*smoothstep(.42,1.12,r);c=mix(c,vec3(dot(c,vec3(.33)))*vec3(1.12,.9,.86),hurt);
         c=clamp(c,0.,1.);c=mix(c*12.92,1.055*pow(c,vec3(.41666))-.055,step(.0031308,c));c+=(hs(u*vec2(917.,613.)+tm)-.5)*.022;gl_FragColor=vec4(c,1.);}`,
-      {t:t(),b0:t(),b1:t(),b2:t(),p:{value:new THREE.Vector2()},ex:{value:1},ads:{value:0},tm:{value:0},asp:{value:1.78},hurt:{value:0},sat:{value:1.0},con:{value:.42},lo:{value:new THREE.Color(.90,.99,1.10)},hi:{value:new THREE.Color(1.05,1.0,.93)}});
+      {t:t(),b0:t(),b1:t(),b2:t(),p:{value:new THREE.Vector2()},ex:{value:1},ads:{value:0},tm:{value:0},asp:{value:1.78},hurt:{value:0},sat:{value:.88},con:{value:.42},lo:{value:new THREE.Color(.90,.99,1.10)},hi:{value:new THREE.Color(1.05,1.0,.93)}});
   }
   size(smp){const v=this.ren.getDrawingBufferSize(new THREE.Vector2()),w=v.x,h=v.y;if(w===this.w&&h===this.h&&smp===this.smp)return;this.w=w;this.h=h;this.smp=smp;for(const k of['a','l0','m0','l1','m1','l2','m2'])if(this[k])this[k].dispose();
     const R=(W,H,o={})=>new THREE.WebGLRenderTarget(Math.max(1,W|0),Math.max(1,H|0),{type:THREE.HalfFloatType,depthBuffer:false,...o});this.a=R(w,h,{depthBuffer:true,samples:smp});[4,8,24].forEach((d,i)=>{this['l'+i]=R(w/d,h/d);this['m'+i]=R(w/d,h/d)})}
   pass(m,to){this.q.material=m;this.ren.setRenderTarget(to);this.ren.render(this.sc,this.cam)}
   begin(smp){this.size(smp);this.ren.setRenderTarget(this.a)}
   end(o){const B=this.blur.uniforms,D=this.down.uniforms;let src=this.a;for(let i=0;i<3;i++){const l=this['l'+i],m=this['m'+i];D.t.value=src.texture;D.p.value.set(.9/l.width*.5,.9/l.height*.5);this.pass(this.down,l);for(let k=0;k<(i?2:1);k++){B.t.value=l.texture;B.p.value.set((1+k)/l.width,0);this.pass(this.blur,m);B.t.value=m.texture;B.p.value.set(0,(1+k)/l.height);this.pass(this.blur,l)}src=l}
-    const F=this.fin.uniforms;F.t.value=this.a.texture;F.b0.value=this.l0.texture;F.b1.value=this.l1.texture;F.b2.value=this.l2.texture;F.p.value.set(1/this.w,1/this.h);F.asp.value=this.w/this.h;F.ex.value=this.ren.toneMappingExposure;F.ads.value=o.ads||0;F.hurt.value=o.hurt||0;F.tm.value=(F.tm.value+.37)%7;{const g=o.grade||{};o.grade=g;F.sat.value=o.grade.sat??1.0;F.con.value=o.grade.con??.42;F.lo.value.setRGB(...(o.grade.lo||[.90,.99,1.10]));F.hi.value.setRGB(...(o.grade.hi||[1.05,1,.93]))}this.pass(this.fin,null)}
+    const F=this.fin.uniforms;F.t.value=this.a.texture;F.b0.value=this.l0.texture;F.b1.value=this.l1.texture;F.b2.value=this.l2.texture;F.p.value.set(1/this.w,1/this.h);F.asp.value=this.w/this.h;F.ex.value=this.ren.toneMappingExposure;F.ads.value=o.ads||0;F.hurt.value=o.hurt||0;F.tm.value=(F.tm.value+.37)%7;{const g=o.grade||{};o.grade=g;F.sat.value=o.grade.sat??.88;F.con.value=o.grade.con??.42;F.lo.value.setRGB(...(o.grade.lo||[.90,.99,1.10]));F.hi.value.setRGB(...(o.grade.hi||[1.05,1,.93]))}this.pass(this.fin,null)}
 }

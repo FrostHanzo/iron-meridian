@@ -114,7 +114,7 @@ export class World{
     for(let i=0;i<=n;i++){const X=x0+lx*i/n,Z=z0+lz*i/n;this.V(X-.025,y,Z-.025,X+.025,y+h-.04,Z+.025,'chrome',tint)}
   }
   house(o){
-    const{x0,z0,x1,z1}=o,F=o.f||1,t=.26,mat=o.mat||'plaster',tint=o.c??0xffffff,fm=o.fm||'tile',ft=o.ft??0xb9aa94,trim=o.trim===undefined?0xd8d2c4:o.trim,ci=o.in??0xffffff;
+    (this.houses=this.houses||[]).push([o,this.s]);const{x0,z0,x1,z1}=o,F=o.f||1,t=.26,mat=o.mat||'plaster',tint=o.c??0xffffff,fm=o.fm||'tile',ft=o.ft??0xb9aa94,trim=o.trim===undefined?0xd8d2c4:o.trim,ci=o.in??0xffffff;
     this.V(x0,.005,z0,x1,.02,z1,fm,ft);let hole=null;
     for(let i=0;i<F;i++){const y=i*FH,k=i||'',top=y+FH;
       this.wall('x',z0+t/2,x0,x1,y,top,t,mat,tint,this.ops(o['n'+k],y),trim);this.wall('x',z1-t/2,x0,x1,y,top,t,mat,tint,this.ops(o['s'+k],y),trim);
@@ -143,6 +143,36 @@ export class World{
     if(!o.bare){this.G(new THREE.CylinderGeometry(.05,.05,Y,8),'paint',0x9a9a94,x0+.5,Y/2,z0-.07);this.G(new THREE.CylinderGeometry(.05,.05,Y,8),'paint',0x9a9a94,x1-.5,Y/2,z1+.07)}
     this.V(x0-.03,0,z0-.03,x1+.03,.0,z1+.03,'plain',0x888888,true);
   }
+  // ---------- detail pass: looks only, nothing here can be bumped into ----------
+  dress(){const R=()=>this.rnd(),mk=(r0,r1,h,n=10)=>new THREE.CylinderGeometry(r0,r1,h,n);
+    for(const[o,s]of this.houses||[]){this.s=s;const{x0,z0,x1,z1}=o,F=o.f||1,Y=F*FH,trim=o.trim??0xd8d2c4,dim=(c,k)=>{const h=hex(c);return new THREE.Color(h[0]*k,h[1]*k,h[2]*k).getHex()},mat=o.mat||'plaster',base=dim(o.c??0xffffff,.55);
+      const side={n:[x0,x1],s:[x0,x1],w:[z0,z1],e:[z0,z1]},ax={n:'x',s:'x',w:'z',e:'z'};
+      const out=(k,a,b,q0,q1,e,m,c,g=0)=>k==='n'?this.V(a,q0,z0-e-g,b,q1,z0-g,m,c):k==='s'?this.V(a,q0,z1+g,b,q1,z1+e+g,m,c):k==='w'?this.V(x0-e-g,q0,a,x0-g,q1,b,m,c):this.V(x1+g,q0,a,x1+e+g,q1,b,m,c);
+      const at=(k,a,d)=>k==='n'?[a,z0-d]:k==='s'?[a,z1+d]:k==='w'?[x0-d,a]:[x1+d,a];
+      const free=(k,a,y,w,h,d=.45)=>{const[x,z]=at(k,a,.36);if(Math.abs(x)>1e3)return false;return!this.overlap(x*s,y,z*s,Math.min(.30,w),h)&&x*s>this.x0&&x*s<this.x1&&z*s>this.z0&&z*s<this.z1};
+      for(const k of'nswe'){const[a0,a1]=side[k],all=[];for(let i=0;i<F;i++)for(const q of this.ops(o[k+(i||'')],i*FH))all.push(q);
+        const band=(q0,q1,e,m,c)=>{let at0=a0-(ax[k]==='x'?e:0);const end=a1+(ax[k]==='x'?e:0);for(const q of all.filter(q=>q[2]<q1&&q[3]>q0).sort((p,r)=>p[0]-r[0])){if(q[0]-.08>at0)out(k,at0,q[0]-.08,q0,q1,e,m,c);at0=q[1]+.08}if(end>at0)out(k,at0,end,q0,q1,e,m,c)};
+        band(0,.34,.045,'concrete',dim(0xb8b0a2,1));if(F>1)for(let i=1;i<F;i++)band(i*FH-.16,i*FH+.03,.055,'plain',dim(trim,.8));if(!o.gable&&!o.noroof){band(Y-.10,Y+.02,.07,'plain',dim(trim,.85));band(Y+.02,Y+.10,.11,'plain',trim)}
+        for(const c of[a0,a1-.34])if(!all.some(q=>q[0]<c+.4&&q[1]>c-.06))out(k,c,c+.34,.34,Y-.1,.03,mat,dim(o.c??0xffffff,.82));
+        for(const q of all){const m=(q[0]+q[1])/2,dr=q[2]<.02||Math.abs(q[2]-FH)<.02;if(dr&&q[3]<FH){if(free(k,m,2.5,.2,.4)){out(k,m-.16,m+.16,q[3]+.14,q[3]+.26,.16,'plain',0x2a2c2d);out(k,m-.12,m+.12,q[3]+.115,q[3]+.14,.13,'emit',0xffd9a0)}out(k,q[0]-.16,q[0]-.07,q[2],q[3]+.12,.03,'plain',dim(trim,.62));out(k,q[1]+.07,q[1]+.16,q[2],q[3]+.12,.03,'plain',dim(trim,.62))}
+          else if(!dr){out(k,q[0]-.14,q[1]+.14,q[2]-.13,q[2]-.05,.12,'concrete',0xb5ad9e);if((mat==='siding'||mat==='plaster')&&q[1]-q[0]<1.8&&R()<.6)for(const c of[q[0]-.50,q[1]+.10]){const col=[0x3f5a52,0x5c4a3a,0x394a5c][(Math.abs(x0*7)|0)%3];out(k,c,c+.40,q[2]-.03,q[3]+.05,.045,'wood',col);for(let i=0;i<7;i++)out(k,c+.05,c+.35,q[2]+.05+i*.17,q[2]+.13+i*.17,.06,'wood',dim(col,.8))}
+            if(q[2]>FH&&R()<.5&&free(k,m,q[2]-.8,.4,.6)){out(k,m-.42,m+.42,q[2]-.72,q[2]-.16,.40,'paint',0xc6c8c2);out(k,m-.34,m+.10,q[2]-.66,q[2]-.22,.415,'plain',0x1c1f21);for(let i=0;i<6;i++)out(k,m-.34,m+.10,q[2]-.63+i*.075,q[2]-.615+i*.075,.42,'plain',0x8a8d8a)}}}
+        // boxes, conduit, pipes and vents on the clear stretches
+        const L=a1-a0,n=Math.max(1,Math.round(L/4.2));for(let i=0;i<n;i++){const a=a0+.7+(L-1.4)*(i+.2+R()*.6)/n;if(all.some(q=>q[0]<a+.75&&q[1]>a-.75)||!free(k,a,.9,.3,1))continue;const r=R();
+          if(r<.36){out(k,a-.24,a+.24,1.15,1.85,.13,'paint',0x9fa39c);out(k,a-.20,a+.20,1.19,1.81,.145,'paint',0xb3b7ae);out(k,a+.12,a+.16,1.45,1.55,.165,'plain',0x1a1c1d);out(k,a-.03,a+.03,1.85,Y-.12,.05,'plain',0x55595a);out(k,a-.03,a+.03,.34,1.15,.05,'plain',0x55595a)}
+          else if(r<.62){out(k,a-.045,a+.045,.34,Y-.12,.09,'paint',0x8f8c80);for(const h of[.9,2.2,3.5])if(h<Y)out(k,a-.08,a+.08,h,h+.05,.11,'plain',0x4c4f50);out(k,a-.045,a+.045,.2,.34,.2,'paint',0x8f8c80)}
+          else if(r<.82){out(k,a-.32,a+.32,2.35,2.75,.04,'plain',0x6c706c);for(let j=0;j<6;j++)out(k,a-.27,a+.27,2.39+j*.058,2.415+j*.058,.055,'plain',0x24272a)}
+          else{const c=[0xd9d2bd,0xc9b58a,0xb9c2c4][R()*3|0],h=1.05+R()*.3;for(let j=0;j<2+R()*2;j++)out(k,a-.55+j*.38,a-.22+j*.38,h+R()*.08,h+.5,.012,'plain',j%2?c:dim(c,.8))}}}
+      if(!o.gable&&!o.noroof&&x1-x0>5){const m=1+Math.round((x1-x0)*(z1-z0)/60);for(let i=0;i<m;i++){const x=x0+1.4+R()*(x1-x0-2.8),z=z0+1.4+R()*(z1-z0-2.8);if(this.overlap(x*s,Y+.05,z*s,.6,1.2))continue;const r=R();
+          if(r<.45){this.V(x-.6,Y+.12,z-.4,x+.6,Y+.95,z+.4,'paint',0xb9bcb6);this.V(x-.55,Y+.2,z-.43,x+.55,Y+.85,z+.43,'plain',0x35393a);this.G(mk(.3,.3,.06,18),'plain',0x1c1f20,x,Y+.97,z)}
+          else if(r<.75){this.G(mk(.11,.11,1.1),'chrome',0x8d9192,x,Y+.55,z);this.G(mk(.2,.13,.16),'chrome',0x7d8182,x,Y+1.12,z)}
+          else{this.G(mk(.022,.03,3.2,6),'chrome',0x5a5e60,x,Y+1.6,z);for(let j=0;j<4;j++)this.V(x-.42+j*.05,Y+2.1+j*.3,z-.012,x+.42-j*.05,Y+2.125+j*.3,z+.012,'chrome',0x5a5e60)}}}}
+    // cables slung between roofs
+    const H=(this.houses||[]).map(([o,s])=>({x:(o.x0+o.x1)/2*s,z:(o.z0+o.z1)/2*s,hx:(o.x1-o.x0)/2,hz:(o.z1-o.z0)/2,y:(o.f||1)*FH+.4}));this.s=1;let nc=0;for(let i=0;i<H.length&&nc<9;i++)for(let j=i+1;j<H.length&&nc<9;j++){const a=H[i],b=H[j],d=Math.hypot(a.x-b.x,a.z-b.z);if(d>30||d<7)continue;nc++;const u=Math.sign(b.x-a.x)||1,v=Math.sign(b.z-a.z)||1,A=new THREE.Vector3(a.x+u*a.hx*.9,a.y,a.z+v*a.hz*.9),B=new THREE.Vector3(b.x-u*b.hx*.9,b.y,b.z-v*b.hz*.9),l=A.distanceTo(B);if(l<3)continue;for(let q=0;q<2;q++){const pt=[];for(let t=0;t<=12;t++){const p=A.clone().lerp(B,t/12);p.y-=(l*.045+q*.16)*4*(t/12)*(1-t/12);p.x+=q*.22;pt.push(p)}const g=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pt),18,.014,5);this.G(g,'plain',0x17181a,0,0,0)}}
+    // rubble and litter gathers against walls
+    if(!['tile','marble','steel','metal','deck'].includes(this.gmat)){const rk=World.rock||(World.rock=(()=>{const g=new THREE.IcosahedronGeometry(1,1),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=.72+.4*Math.abs(Math.sin(x*5.1+y*3.3)*Math.cos(z*4.7));p.setXYZ(i,x*k,y*k*.7,z*k)}g.computeVertexNormals();return g})()),snow=this.gmat==='snow';let n=0;
+      for(let i=0;i<5200&&n<330;i++){const x=this.x0+R()*(this.x1-this.x0),z=this.z0+R()*(this.z1-this.z0),near=this.overlap(x,.05,z,.42,.4);if(!near&&R()>.05||this.overlap(x,.03,z,.08,.2)||this.ray(x,.4,z,0,1,0,9)&&R()>.15)continue;n++;const r=R();if(r<.86||snow){const k=.025+R()*R()*.11;this.G(rk,snow?'snow':'concrete',snow?0xffffff:[0xb9ab92,0x9d978c,0xc6b592][R()*3|0],x,k*.35,z,R()*6,k)}else{const c=R()*6.28,q=.09+R()*.07;this.G(World.sheet||(World.sheet=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2)),'plain',[0xcfc9b8,0xb8ad95,0x8a8f92][R()*3|0],x,.028,z,c,q*1.4,1,q)}}}
+    this.s=1}
   lamp(x,y,z,c=0xffd9a8,I=1.5,vis=true){const k=this.s;if(vis)this.V(x-.32,y,z-.12,x+.32,y+.05,z+.12,'emit',c);const q=hex(c);this.lamps.push([x*k,y-.12,z*k,q[0]*I,q[1]*I,q[2]*I])}
   spawn(x,z,yaw=0,y=0){const k=this.s;this.spawns.push({x:x*k,y,z:z*k,yaw:k<0?yaw+Math.PI:yaw})}
   zone(x,z,y=0,r=4){this.zones.push({x,y,z,r})}

@@ -63,7 +63,7 @@ function physics(a,i,dt){
 function tryMantle(a){const fx=-Math.sin(a.yaw),fz=-Math.cos(a.yaw),p=a.pos;let top=-1;for(const d of[.55,.75]){const X=p.x+fx*d,Z=p.z+fz*d;W.each(X,Z,.05,b=>{if(X>b.x0-.05&&X<b.x1+.05&&Z>b.z0-.05&&Z<b.z1+.05&&b.mat!=='clip'){const h=b.y1-p.y;if(h>.5&&h<(a.grounded?1.5:1.25)&&h>top)top=h}});if(top>0){const y=p.y+top;for(const q of[.95,.7]){const tx=p.x+fx*q,tz=p.z+fz*q;for(const s of[0,1]){if(s<a.stance&&s===0&&a.stance>0)continue;if(!W.overlap(tx,y+.02,tz,a.r*.9,MV.h[s])&&!W.overlap(p.x,y+.02,p.z,a.r*.8,Math.min(1.1,MV.h[s]))){a.stance=s;a.h=MV.h[s];a.mantle={t:0,d:(.3+top*.17)*(a.perks.dex?.72:1),a:p.clone(),b:V(tx,y+.02,tz)};a.sprinting=false;cancelReload(a);if(a.isMe){play('cloth',.5);hud.mantle=1}return true}}}}}return false}
 
 function cancelReload(a){a.rel=0;a.relT=0}
-function reload(a){const w=a.w;if(a.rel||w.ammo>=w.g.mag||w.res<=0||a.melee||a.nadeKind||a.raise<1)return;a.relE=w.ammo===0;a.relT=0;a.relAdd=false;const sh=w.g.shell;if(sh){a.relN=Math.min(w.g.mag-w.ammo,w.res);a.relI=0;a.rel=sh[0]+sh[1]*a.relN+sh[2];a.relS=[];if(a.relE)a.relS.push([.96,'bolt']);return}a.relN=0;a.rel=w.g.rel[a.relE?1:0];const p=a.isMe?null:a.pos,v=a.isMe?.55:.4;a.relS=[[.15,'magout'],[a.relE?.5:.62,'magin']];if(a.relE)a.relS.push([.74,'bolt']);play('cloth',v*.4,p,4)}
+function reload(a){const w=a.w;if(a.rel||w.ammo>=w.g.mag||w.res<=0||a.melee||a.nadeKind||a.raise<1)return;a.relE=w.ammo===0;a.relT=0;a.relAdd=false;const sh=w.g.shell;if(sh){a.relN=Math.min(w.g.mag-w.ammo,w.res);a.relI=0;a.rel=sh[0]+sh[1]*a.relN+sh[2];a.relS=[];if(a.relE)a.relS.push([.96,'bolt']);return}a.relN=0;a.rel=w.g.rel[a.relE?1:0];const p=a.isMe?null:a.pos,v=a.isMe?.55:.4;a.relS=[[.16,'magout'],[.575,'magin']];if(a.relE)a.relS.push([.755,'bolt']);play('cloth',v*.4,p,4)}
 // A swap is three parts: the old gun goes down, the new one comes up, and the first time a gun is ever drawn it is racked.
 // Pressing swap again on the way down brings the same gun straight back (the reload cancel). A racking you interrupt
 // is not used up, so it is still there for the next swap (a canswap).
@@ -85,14 +85,14 @@ function weaponTick(a,i,dt){const w=a.w,g=w.g;
     if(a.drop>=1){called(a,a.ws[a.swapTo].seen?'Swap':'Canswap');draw(a,a.swapTo)}else if(!i.nade||!(i.nade==='leth'?a.ln>0&&a.leth:a.tn>0&&a.tac))return;else a.nadeFrom=a.swapTo,a.drop=0}
   else if(!a.nadeKind&&a.nadeFrom!==undefined){const t=a.nadeFrom;a.nadeFrom=undefined;if(t!==a.cur&&a.ws[t]){swap(a,t);return}}
   if(a.raise<1){const r0=a.raise;a.raise=Math.min(1,a.raise+dt/((handle(w,1)+(a.first&&g.cls!=='Streak'?FIRST:0))*hk));if(a.first&&r0<.46&&a.raise>=.46&&g.cls!=='Streak')play('bolt',a.isMe?.45:.25,a.isMe?null:a.pos,3);if(a.raise>=1){w.seen=true;a.first=false;if(a.isMe&&time-(a.swT||-9)<2)a.swT=time}}
-  if(g.streak&&w.ammo<=0&&w.res<=0&&!a.rel){a.ws.splice(a.cur,1);a.cur=-1;draw(a,0);return}
+  if(g.streak&&w.ammo<=0&&w.res<=0&&!a.rel&&a.ws.length>1){a.ws.splice(a.cur,1);a.cur=-1;draw(a,0);return}
   const adsOk=i.ads&&!g.noads&&!a.sprinting&&!a.rel&&!a.melee&&!a.nadeKind&&!a.mantle&&a.raise>.6&&!a.dive&&!(g.scope&&a.bolt<.8&&false);if(adsOk&&a.ads<=0)a.adsAt=time;a.ads=clamp(a.ads+(adsOk?dt/g.ads:-dt/.18),0,1);
   a.spread=Math.max(0,a.spread-dt*2.6);
   // viewkick: velocity impulse per shot, constant acceleration back to centre
   for(const[p,v]of[['kp','kvp'],['ky','kvy']]){if(a[p]||a[v]){const q=a[p],c=g.cs*dt;a[v]-=Math.sign(q||a[v])*c;const n=q+a[v]*dt;if(q&&Math.sign(n)!==Math.sign(q)){a[p]=0;a[v]=0}else a[p]=n}}
   if(a.bolt<1){const b0=a.bolt;a.bolt=Math.min(1,a.bolt+dt/g.bolt);if(b0<.25&&a.bolt>=.25)play('bolt',a.isMe?.55:.4,a.isMe?null:a.pos,4)}
   if(a.rel){if(a.sprinting||a.melee){if(!a.relAdd||a.melee||a.sprinting)cancelReload(a)}else{a.relT+=dt;const t=a.relT/a.rel;while(a.relS.length&&t>=a.relS[0][0])play(a.relS.shift()[1],a.isMe?.6:.45,a.isMe?null:a.pos,4);if(a.relN){const sh=g.shell;while(a.relI<a.relN&&a.relT>=sh[0]+sh[1]*(a.relI+.7)){a.relI++;w.ammo++;w.res--;play('magin',a.isMe?.5:.35,a.isMe?null:a.pos,4,1.5);if(a.isMe)hud.ammo(a)}}
-    else if(!a.relAdd&&t>=(a.relE?.74:.72)){a.relAdd=true;const n=Math.min(g.mag-w.ammo,w.res);w.ammo+=n;w.res-=n;if(a.isMe)hud.ammo(a)}if(t>=1)cancelReload(a)}}
+    else if(!a.relAdd&&t>=.62){a.relAdd=true;const n=Math.min(g.mag-w.ammo,w.res);w.ammo+=n;w.res-=n;if(a.isMe)hud.ammo(a)}if(t>=1)cancelReload(a)}}
   if(a.melee){a.melee+=dt/.62;if(!a.meleeHit&&a.melee>.2){a.meleeHit=true;meleeHit(a)}if(a.melee>=1)a.melee=0}
   // grenades
   if(a.nadeKind){a.nadeT+=dt*(a.perks.hands?1.35:1);if(a.nadeKind==='frag'&&a.cook>0){a.cook-=dt;if(a.cook<=0){explode(a.eyePos(),a,'frag');a.ln--;a.nadeKind=null;return}}if(!a.nadeRel){a.nadeT=Math.min(a.nadeT,.5);if(!i.nadeHold)a.nadeRel=true}if(a.nadeT>.64&&!a.nadeOut){a.nadeOut=true;throwNade(a)}if(a.nadeT>.9){a.nadeKind=null}return}
@@ -124,7 +124,7 @@ function fire(a){const w=a.w,g=w.g;w.ammo--;if(a.isMe)noteTrick(a);a.lastFire=ti
   if(!n0(g))ST.shot(a,o1,d1,a.lastHitT||60,g.dmg[0]*Math.min(n,3));
   const kk=1.28*(a.isMe?1:.6)*(ads?1:.75);a.kvp+=(g.vk[0]+R()*(g.vk[1]-g.vk[0]))*kk;a.kvy+=(g.vk[2]+R()*(g.vk[3]-g.vk[2]))*kk;if(a.kp===0)a.kp=1e-5;if(a.ky===0)a.ky=1e-5*Math.sign(a.kvy||1);a.spread=Math.min(1,a.spread+.22);
   if(g.bolt)a.bolt=0;const s=g.supp?'supp':g.snd;
-  if(a.isMe){play(s,g.supp?.5:.85,null,6,1,g.supp?.06:.24);vm.shot(a.ads);hud.ammo(a);hud.shake=Math.min(1,hud.shake+(g.bolt?.8:.22));rumble(g.bolt||n>1?.9:g.cls==='LMG'?.5:.35,g.bolt?.7:.3,g.bolt?160:60);const c=cam;fx.shell(c.localToWorld(V(.1-.06*a.ads,-.07,-.3)),V(1.6+R(),1.5+R()*.8,.2).applyQuaternion(c.quaternion).add(a.vel),g.bolt||n>1);if(!g.supp)flash(c.localToWorld(V(.05,-.05,-1)),2.6)}
+  if(a.isMe){play(s,g.supp?.5:.85,null,6,1,g.supp?.06:.24);vm.shot(a.ads);hud.ammo(a);hud.shake=Math.min(1,hud.shake+(g.bolt?.8:.22));rumble(g.bolt||n>1?.9:g.cls==='LMG'?.5:.35,g.bolt?.7:.3,g.bolt?160:60);const c=cam;fx.shell(c.localToWorld(V(.17-.07*a.ads,-.085,-.46)),V(2.6+R()*1.2,1.5+R()*.9,.35).applyQuaternion(c.quaternion).add(a.vel),g.bolt||n>1);if(!g.supp)flash(c.localToWorld(V(.05,-.05,-1.4)),.75)}
   else{play(s,g.supp?.3:1,a.pos,g.supp?3:9,1,.05,!W.los(me?me.eyePos(V()):o1,o1));if(a.view){a.view.kick=1;const p=mz;if(!g.supp){for(let i=0;i<2;i++)fx.add(p.x,p.y,p.z,0,0,0,.34+R()*.2,.16,.05,7,3.6,1.1,1,1);flash(p,1.5)}fx.add(p.x,p.y,p.z,d1.x,.3,d1.z,.1,.4,.5,.5,.48,.45,.14)}if(n)noise(a)}
 }
 const n0=g=>!ST||g.rocket;
@@ -348,7 +348,7 @@ function camera(dt){const a=me;hud.dip*=Math.exp(-dt*8);hud.shake*=Math.exp(-dt*
   const e=new THREE.Euler(a.pitch+a.kp*D+(R()-.5)*.012*sh+(a.dive?-.0:0)-hud.dip*.25,a.yaw+a.ky*D+(R()-.5)*.012*sh,Math.sin(b)*.0035*m*(a.sprinting?2:1)+(a.mantle?Math.sin(a.mantle.t*Math.PI)*.05:0)+(R()-.5)*.01*sh,'YXZ');cam.quaternion.setFromEuler(e);
   cam.fov=vert(camFov());cam.updateProjectionMatrix();
   vlT-=dt;if(vlT<=0){vlT=.08;vlN=lightAt(cam.position)}lerpL(vl,vlN,1-Math.exp(-dt*9));
-  vm.update(dt,{ads:a.ads,sprint:a.sprinting,speed:a.grounded?sp:0,air:!a.grounded,raise:a.drop>0?1-a.drop:a.raise,first:a.drop>0||!a.first||a.raise>=1?null:a.raise,reload:a.rel?a.relT/a.rel:null,empty:a.relE,shells:a.relN||0,dry:a.w.ammo===0,bolt:a.w.g.bolt?a.bolt:null,melee:a.melee,nade:a.nadeKind?a.nadeT/.9:0,mantle:a.mantle?Math.sin(Math.min(1,a.mantle.t)*Math.PI):a.dive?.4:0,dx:lookPrev[0],dy:lookPrev[1],crouch:a.stance===1,firing:time-a.lastFire<.1},cam.quaternion,vl,th._d);
+  vm.update(dt,{ads:a.ads,sprint:a.sprinting,speed:a.grounded?sp:0,side:clamp((a.vel.x*Math.cos(a.yaw)-a.vel.z*Math.sin(a.yaw))/4.6,-1,1),air:!a.grounded,raise:a.drop>0?1-a.drop:a.raise,first:a.drop>0||!a.first||a.raise>=1?null:a.raise,reload:a.rel?a.relT/a.rel:null,empty:a.relE,shells:a.relN||0,dry:a.w.ammo===0,bolt:a.w.g.bolt?a.bolt:null,melee:a.melee,nade:a.nadeKind?a.nadeT/.9:0,mantle:a.mantle?Math.sin(Math.min(1,a.mantle.t)*Math.PI):a.dive?.4:0,dx:lookPrev[0],dy:lookPrev[1],crouch:a.stance===1,firing:time-a.lastFire<.1},cam.quaternion,vl,th._d);
   vm.cam.fov=52+(cfg.fov-80)*.25-6*a.ads;hud.scope(a.w.g.scope?clamp((a.ads-.82)/.1,0,1):0);
 }
 let hovT=0,hovV=0;function underCross(dt){hovT-=dt;if(hovT>0)return;hovT=.05;hovV=0;if(!me.alive||kc||ST.remote)return;const e=me.eyePos(V()),d=me.dir(V()),h=W.ray(e.x,e.y,e.z,d.x,d.y,d.z,70);let b=h?h.t:70;for(const q of actors)if(q!==me&&q.alive){const r=hitActor(q,e,d,b);if(r){b=r.t;hovV=q.enemy(me)?(q.perks.cold?0:2):1}}}
@@ -390,12 +390,12 @@ function zoneFx(){if(zoneM)zoneM.material.uniforms.c.value.set([0x35c4d8,0xff5a3
 let loadedId=null;
 async function loadMap(id,prog){if(loadedId===id)return;const def=MAPS.find(m=>m.id===id);clearMatch();
   if(W){scene.remove(W.group);W.group.traverse(o=>o.geometry&&o.geometry.dispose());scene.remove(W.extra)}
-  W=new World(def);def.build(W);W.def=def;prog(.05);await tick();W.buildNav();th=def.theme;th._d=V(...th.dir).normalize();prog(.1);await tick();
+  W=new World(def);def.build(W);W.def=def;try{W.dress()}catch(e){console.error(e);W.s=1}prog(.05);await tick();W.buildNav();th=def.theme;th._d=V(...th.dir).normalize();prog(.1);await tick();
   await W.bake(scene,p=>prog(.1+p*.82));
   W.extra=new THREE.Group();W.extra.add(backdrop(th,W));for(const s of W.signs)W.extra.add(signMesh(s));scene.add(W.extra);
   if(sky){scene.remove(sky);sky.geometry.dispose()}sky=makeSky(th);scene.add(sky);
   const es=new THREE.Scene(),s2=makeSky(th);s2.scale.setScalar(.05);es.add(s2);if(env)env.dispose();env=pmrem.fromScene(es,.02,.1,100);scene.environment=env.texture;vm.scene.environment=env.texture;
-  scene.fog=new THREE.Fog(th.fog[0],th.fog[1],th.fog[2]);sun.color.set(th.sun);sun.intensity=th.si;sun.position.copy(th._d).multiplyScalar(90);const c=sun.shadow.camera;c.left=c.bottom=-46;c.right=c.top=46;c.near=20;c.far=170;const cx=(W.x0+W.x1)/2,cz=(W.z0+W.z1)/2;sun.target.position.set(cx,0,cz);sun.position.add(sun.target.position);sun.target.updateMatrixWorld();c.updateProjectionMatrix();
+  scene.fog=new THREE.Fog(th.fog[0],th.fog[1],th.fog[2]);sun.color.set(th.sun);sun.intensity=th.si*(th.night?1:1.22);sun.position.copy(th._d).multiplyScalar(90);const c=sun.shadow.camera;c.left=c.bottom=-46;c.right=c.top=46;c.near=20;c.far=170;const cx=(W.x0+W.x1)/2,cz=(W.z0+W.z1)/2;sun.target.position.set(cx,0,cz);sun.position.add(sun.target.position);sun.target.updateMatrixWorld();c.updateProjectionMatrix();
   for(const n of Object.keys(W.parts))getMat(n).envMapIntensity=th.env;ren.toneMappingExposure=th.exp||1;hud.plan(W);loadedId=id;prog(.96);await tick();ren.compile(scene,cam);prog(1)}
 const tick=()=>new Promise(r=>setTimeout(r));
 function clearMatch(){for(const a of actors)if(a.view)a.view.dispose();actors=[];me=null;for(const n of nades)scene.remove(n.m);nades=[];for(const o of objs)if(o.m)scene.remove(o.m);objs=[];for(const t of tagsL)scene.remove(t.m);tagsL=[];for(const d of drops)scene.remove(d.m);drops=[];if(ST)ST.remote=null;hud.remote(null);hud.use(null);if(G&&G.flags)for(const f of G.flags)scene.remove(f.m);hist=[];kc=null;if(zoneM){scene.remove(zoneM);zoneM=null}if(fx)fx.clear();G=null}

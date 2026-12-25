@@ -7,7 +7,7 @@ const V=()=>new THREE.Vector3(),Q=()=>new THREE.Quaternion();
 const t1=V(),t2=V(),t3=V(),t4=V(),t5=V(),t6=V(),q1=Q(),q2=Q(),q3=Q(),UP=new THREE.Vector3(0,1,0),mm=new THREE.Matrix4();
 let gltf;
 // desaturate the kit and re-dye it: team 0 field tan and olive, team 1 charcoal with a rust cast, arms dark
-const DYE=[[[.27,.245,.17],[.055,.06,.042]],[[.135,.118,.108],[.026,.024,.027]],[[.095,.09,.066],[.022,.022,.021]]];
+const DYE=[[[.27,.245,.17],[.055,.06,.042]],[[.20,.178,.158],[.040,.037,.040]],[[.095,.09,.066],[.022,.022,.021]]];
 function dye(m,k){const u={kA:{value:new THREE.Color(...DYE[k][0])},kB:{value:new THREE.Color(...DYE[k][1])},rimC:{value:new THREE.Color(k===1?.10:.07,k===1?.07:.085,k===1?.06:.09)}};m.color.set(0xffffff);m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);const F='uniform vec3 kA,kB,rimC;vec3 dyeIt(vec3 c){float l=dot(c,vec3(.3,.59,.11));return mix(kB,kA,smoothstep(.015,.42,l))*(.72+l*.8);}\n';
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+F).replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb=dyeIt(diffuseColor.rgb);').replace('#include <emissivemap_fragment>','totalEmissiveRadiance*=diffuseColor.rgb;').replace('#include <opaque_fragment>','{float f=1.-clamp(dot(normalize(normal),normalize(vViewPosition)),0.,1.);outgoingLight+=rimC*pow(f,3.)*(totalEmissiveRadiance*6.+.12);}\n#include <opaque_fragment>')};m.customProgramCacheKey=()=>'dye'}
 export async function loadSoldier(){const t=atob((await import('./soldier-data.js')).default),u=new Uint8Array(t.length);for(let i=0;i<u.length;i++)u[i]=t.charCodeAt(i);
