@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {World,FH} from './world.js';import {MAPS} from './maps.js';import {getMat,loadScans} from './textures.js';
+import {World,FH} from './world.js';import {MAPS} from './maps.js';import {getMat,loadScans} from './textures.js';import {loadGunSkin} from './guns.js';
 import {GUNS,PRIM,SEC,ATTS,PERKS,CAMOS,buildStats,IN,STREAKS as SK,canAtt,legal,HANDLE,FIRST,buildGun} from './guns.js';
 import {SoldierView,loadSoldier,calibrate,lodGun} from './soldier.js';import {ViewModel} from './view.js';
 import {makeSky,backdrop,signMesh,FX} from './env.js';import {initAudio,play,listener,setVolume} from './audio.js';
@@ -388,6 +388,9 @@ let zoneM;function placeZone(){if(zoneM)scene.remove(zoneM);zoneM=null;if(G.mode
 function zoneFx(){if(zoneM)zoneM.material.uniforms.c.value.set([0x35c4d8,0xff5a30,0xf2d24a][G.own]??0xf0ead8)}
 
 // ================= loading =================
+// what the gun reflects: this map's light with most of the blue taken out, plus a bright band and a sun glow for clean highlights
+let gunEnv=null;function studio(th){const c=h=>new THREE.Color(h),g=k=>{const l=k.r*.3+k.g*.59+k.b*.11;return k.lerp(new THREE.Color(l,l*.985,l*.95),.72)},m=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{a:{value:g(c(th.sky[0]))},b:{value:g(c(th.sky[1]))},s:{value:th._d},k:{value:th.night?.55:1}},vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 v;uniform vec3 a,b,s;uniform float k;void main(){vec3 d=normalize(v);vec3 c=mix(b*1.15,a*.9+.12,smoothstep(0.,.8,d.y));c=mix(vec3(.16,.145,.125),c,smoothstep(-.10,.06,d.y));float m=max(dot(d,s),0.);c+=vec3(1.,.95,.86)*(pow(m,40.)*7.+pow(m,6.)*.5)*k;float az=atan(d.z,d.x);c+=vec3(1.,.99,.96)*k*1.5*smoothstep(.30,.42,d.y)*(1.-smoothstep(.60,.75,d.y))*smoothstep(.2,.7,sin(az*3.+1.));gl_FragColor=vec4(c,1.);}'});
+  const es=new THREE.Scene(),q=new THREE.Mesh(new THREE.SphereGeometry(40,32,20),m);es.add(q);const t=pmrem.fromScene(es,.015,.1,100);q.geometry.dispose();m.dispose();return t}
 let loadedId=null;
 async function loadMap(id,prog){if(loadedId===id)return;const def=MAPS.find(m=>m.id===id);clearMatch();
   if(W){scene.remove(W.group);W.group.traverse(o=>o.geometry&&o.geometry.dispose());scene.remove(W.extra)}
@@ -395,21 +398,21 @@ async function loadMap(id,prog){if(loadedId===id)return;const def=MAPS.find(m=>m
   await W.bake(scene,p=>prog(.1+p*.82));
   W.extra=new THREE.Group();W.extra.add(backdrop(th,W));for(const s of W.signs)W.extra.add(signMesh(s));scene.add(W.extra);
   if(sky){scene.remove(sky);sky.geometry.dispose()}sky=makeSky(th);scene.add(sky);
-  const es=new THREE.Scene(),s2=makeSky(th);s2.scale.setScalar(.05);es.add(s2);if(env)env.dispose();env=pmrem.fromScene(es,.02,.1,100);scene.environment=env.texture;vm.scene.environment=env.texture;
+  const es=new THREE.Scene(),s2=makeSky(th);s2.scale.setScalar(.05);es.add(s2);if(env)env.dispose();env=pmrem.fromScene(es,.02,.1,100);scene.environment=env.texture;if(gunEnv)gunEnv.dispose();gunEnv=studio(th);vm.scene.environment=gunEnv.texture;
   scene.fog=new THREE.Fog(th.fog[0],th.fog[1]*1.3,th.fog[2]*1.3);sun.color.set(th.sun);sun.intensity=th.si*(th.night?1:1.22);sun.position.copy(th._d).multiplyScalar(115);const c=sun.shadow.camera;const hs=Math.hypot(W.x1-W.x0,W.z1-W.z0)/2+2;c.left=c.bottom=-hs;c.right=c.top=hs;c.near=20;c.far=230;const cx=(W.x0+W.x1)/2,cz=(W.z0+W.z1)/2;sun.target.position.set(cx,0,cz);sun.position.add(sun.target.position);sun.target.updateMatrixWorld();c.updateProjectionMatrix();
   for(const n of Object.keys(W.parts))getMat(n).envMapIntensity=th.env*(th.night?1:1.4);ren.toneMappingExposure=th.exp||1;hud.plan(W);loadedId=id;prog(.96);await tick();ren.compile(scene,cam);prog(1)}
 const tick=()=>new Promise(r=>setTimeout(r));
 function clearMatch(){for(const a of actors)if(a.view)a.view.dispose();actors=[];me=null;for(const n of nades)scene.remove(n.m);nades=[];for(const o of objs)if(o.m)scene.remove(o.m);objs=[];for(const t of tagsL)scene.remove(t.m);tagsL=[];for(const d of drops)scene.remove(d.m);drops=[];if(ST)ST.remote=null;hud.remote(null);hud.use(null);if(G&&G.flags)for(const f of G.flags)scene.remove(f.m);hist=[];kc=null;if(zoneM){scene.remove(zoneM);zoneM=null}if(fx)fx.clear();G=null}
 async function warm(){hud.sils(ren,vm,[...actors.flatMap(a=>a.ws.map(w=>w.id)),...pool.flatMap(q=>q.map(w=>w.id)),...profile.cls.flatMap(c=>[c.p,c.s].filter(Boolean).map(w=>w.id))]);const c=myClass(),keep=me.w,n=(id,at=[],cm='none')=>{vm.setGun(id,at,cm);for(const m of[vm.knife,vm.nade,vm.mfg])m.visible=true;vm.arms.g.visible=vm.rig.visible=true;shoot()};
-  const shoot=()=>{const v=ren.getSize(new THREE.Vector2());cam.position.set(me.pos.x,me.pos.y+1.6,me.pos.z);cam.updateMatrixWorld(true);ren.shadowMap.needsUpdate=true;const q=post&&post.ok&&cfg.q!=='low';if(q)post.begin(cfg.q==='high'&&pr>.95?4:pr<.75?0:2);ren.autoClear=true;ren.render(scene,cam);ren.autoClear=false;if(q){post.aoOn=pr>=.75;post.shade(cam)}ren.clearDepth();ren.render(vm.scene,vm.cam);if(q){ren.autoClear=true;post.end({grade:th.grade});ren.autoClear=false}};
+  const shoot=()=>{const v=ren.getSize(new THREE.Vector2());cam.position.set(me.pos.x,me.pos.y+1.6,me.pos.z);cam.updateMatrixWorld(true);ren.shadowMap.needsUpdate=true;const q=post&&post.ok&&cfg.q!=='low';if(q)post.begin(cfg.q==='high'&&pr>.95?4:pr<.75?0:2);ren.autoClear=true;ren.render(scene,cam);ren.autoClear=false;if(q){post.aoOn=pr>=.75;post.shade(cam)}ren.clearDepth();ren.render(vm.scene,vm.cam);if(q){post.shade(vm.cam,.02,3);ren.autoClear=true;post.end({grade:th.grade});ren.autoClear=false}};
   const cull=[];scene.traverse(m=>{if(m.isMesh&&m.frustumCulled){cull.push(m);m.frustumCulled=false}});for(const a of actors)a.view&&a.view.show(true);
   const L=[c.p,c.s,{id:'reaper'},{id:'thumper'},...profile.cls.map(q=>q.p)].filter(Boolean);let i=0;for(const l of L){n(l.id,l.atts||[],l.camo||'none');if(++i%2===0)await tick()}
   for(const m of cull)m.frustumCulled=true;vm.setGun(keep.id,keep.atts,keep.camo);for(const a of actors)if(a.isMe&&a.view)a.view.show(false);ren.getContext().finish();await tick()}
-export async function startMatch(o){initAudio(cfg.vol/100);ui.loading(MAPS.find(m=>m.id===o.map),MODES[o.mode]);inp.active=false;await tick();clearMatch();await loadMap(o.map,p=>ui.progress(p));clearMatch();
+export async function startMatch(o){initAudio(cfg.vol/100);ui.loading(MAPS.find(m=>m.id===o.map),MODES[o.mode]);inp.active=false;const shown=performance.now();await tick();clearMatch();await loadMap(o.map,p=>ui.progress(p));clearMatch();
   const sz={Small:5,Medium:6,Large:6}[W.def.size];G={mode:o.mode,diff:o.diff,score:[0,0],t:MODES[o.mode].time,phase:'count',cd:6.4,euav:0,hp:0,hpT:60,acc:0,own:-1,uav:0,vsat:0,opts:o};time=10;const nm=NAMES.slice().sort(()=>R()-.5);const tot=o.mode==='ffa'?sz*2-1:sz*2;
   for(let i=0;i<tot;i++){const t=o.mode==='ffa'?-1:i<sz?0:1;const a=new Actor(i?nm[i]:'You',t,i===0);a.id=i;actors.push(a);if(i===0)me=a}
   for(const a of actors){const fr=!a.enemy(me)||a.isMe;a.view=new SoldierView(scene,fr?0:1);a.view.li=null}
-  makePool();if(o.mode==='dom')placeFlags();for(const a of actors)spawn(a);placeZone();await warm();me.ready=[];sprTog=adsTog=false;hud.start(G,MODES[o.mode],me,actors);ui.play();inp.active=true;clearHits();if(!inp.pad)lock();state.paused=false;}
+  makePool();if(o.mode==='dom')placeFlags();for(const a of actors)spawn(a);placeZone();await warm();ui.progress(1);/* long enough to read the map name and the tip */if(!window.__manual)await new Promise(r=>setTimeout(r,Math.max(0,3400-(performance.now()-shown))));me.ready=[];sprTog=adsTog=false;hud.start(G,MODES[o.mode],me,actors);ui.play();inp.active=true;clearHits();if(!inp.pad)lock();state.paused=false;}
 export function pause(auto){if(!G||G.phase==='end'||!me)return;if(state.paused&&auto)return;state.paused=!state.paused;if(auto)state.paused=true;ui.pause(state.paused);inp.active=!state.paused;for(const k in inp.keys)inp.keys[k]=false;clearHits();if(state.paused)unlock();else if(!inp.pad)lock()}
 export function quit(){clearMatch();state.paused=false;inp.active=false;unlock();hud.off();ui.menu()}
 export const rematch=()=>startMatch(G.opts);
@@ -432,14 +435,14 @@ export function frame(now,force){const dt0=force??Math.min(.1,(now-last)/1000);l
   let fin=false;ren.autoClear=true;if(!G&&ui.dark){if(ui.busy())ui.thumb(ren,vm);ren.setClearColor(0x15181b,1);ren.clear()}
   else{fin=post&&post.ok&&cfg.q!=='low'&&!state.noPost;if(fin){post.aoOn=pr>=.75;post.begin(pr<.75?0:cfg.q==='high'&&pr>.95?4:2)}ren.render(scene,cam);if(fin)post.shade(cam)}
   const showVm=!(ST&&ST.remote&&ST.remote.cam)&&G&&me&&(me.alive&&!kc||kc)&&!state.paused||G&&state.paused&&me&&me.alive;
-  if(showVm&&vm.gun){vm.cam.updateProjectionMatrix();ren.autoClear=false;ren.clearDepth();ren.render(vm.scene,vm.cam)}
+  if(showVm&&vm.gun){vm.cam.updateProjectionMatrix();ren.autoClear=false;ren.clearDepth();ren.render(vm.scene,vm.cam);if(fin)post.shade(vm.cam,.02,3)}
   if(fin){ren.autoClear=true;const v=me&&G;hurtF+=((v&&me.alive&&!kc?clamp(1-me.hp/70,0,1)*.55:0)-hurtF)*Math.min(1,dt*6);post.end({ads:v&&!kc&&me.alive&&!me.w.g.scope?me.ads:0,hurt:hurtF,grade:th.grade});ren.autoClear=false}
   if(ui.previewRect&&!G)ui.preview(ren,vm,dt,th)}
 let running=false;const loop=t=>{if(!running)return;requestAnimationFrame(loop);try{frame(t)}catch(e){console.error(e);window.__err=e.stack}};
 export async function boot(){
   ren=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.outputColorSpace=THREE.SRGBColorSpace;
   scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(50,1,.05,1800);scene.add(cam);sun=new THREE.DirectionalLight(0xffffff,3);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;scene.add(sun,sun.target);flashL=new THREE.PointLight(0xffb870,0,11,1.7);flashL.t=0;scene.add(flashL);pmrem=new THREE.PMREMGenerator(ren);
-  ui.progress(.02,'Loading soldier');await loadSoldier();calibrate();fx=new FX(scene);vm=new ViewModel();try{post=new Post(ren)}catch(e){post=null}
+  ui.progress(.02,'Loading');await loadGunSkin();await loadSoldier();calibrate();fx=new FX(scene);vm=new ViewModel();try{post=new Post(ren)}catch(e){post=null}
   ST=Streaks({get scene(){return scene},get W(){return W},get actors(){return actors},get me(){return me},get G(){return G},get time(){return time},get objs(){return objs},get STREAKS(){return STREAKS},fx,hud,play,hurt,explode,trace,flash,addScore,useKey,fov:(c,f)=>{c.fov=vert(f);c.updateProjectionMatrix()}});ST.kinds=new Set(['rc','care','guard','storm','strike','dragon','agr','heli','escort','emp','hog','lode','vtol','dogs']);applyQuality();addEventListener('resize',size);setup($('c'),pause);
   const first=load('im_last',{map:'relay'}).map;await loadMap(MAPS.some(m=>m.id===first)?first:'relay',p=>ui.progress(p));ui.menu();if(!window.__manual){running=true;requestAnimationFrame(loop)}}
 Object.assign(state,{draw,dropGun,trickName,noteTrick,botStreak,paused:false,step,spawn,hurt,kill,fire,swap,explode,physics,MV,useStreak,noise,startMatch,loadMap,addScore,trace,setMe:f=>f(me),depthOf,assist,time:()=>time,kcOn:()=>!!kc,startKc});
