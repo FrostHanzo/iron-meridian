@@ -1,0 +1,9 @@
+IRON MERIDIAN
+Created by Matthew Dornick. © 2026 Matthew Dornick. All rights reserved.
+
+1. Unzip the whole folder first. Don't open the game from inside the zip.
+2. Double-click index.html. It opens in your web browser (Chrome or Edge work best).
+3. No internet needed. Play with a mouse and keyboard, or plug in a controller and press a button.
+   Controls are under Settings and can be changed there.
+
+Your classes, level and settings are saved in the browser you play in.
