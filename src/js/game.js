@@ -415,13 +415,13 @@ export function quit(){clearMatch();state.paused=false;inp.active=false;unlock()
 export const rematch=()=>startMatch(G.opts);
 
 // ================= frame loop =================
-let last=0,acc=0,ft=16,pr=1,slowN=0;
+let last=0,acc=0,ft=16,pr=1,slowN=0,fastN=0,held=0;
 export function applyQuality(){const q=cfg.q;const mx=q==='high'?1.5:q==='medium'?1.15:.85;pr=Math.min(devicePixelRatio||1,mx);ren.setPixelRatio(pr);const s=q==='high'?4096:q==='medium'?2048:1536;if(sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}size()}
 function size(){const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();vm.cam.aspect=w/h;vm.cam.updateProjectionMatrix();hud.resize&&hud.resize()}
 let menuT=0,fc=0;
 export function frame(now,force){const dt0=force??Math.min(.1,(now-last)/1000);last=now;const dt=Math.min(.05,dt0);
   poll(pause,(G&&inp.active)?null:ui.pad,dt0);if(!inp.active)ui.tick(dt0);
-  if(!force){ft=ft*.95+dt0*1000*.05;if(ft>24&&pr>.6&&++slowN>90){slowN=0;pr*=.88;ren.setPixelRatio(pr);size()}else if(ft<=24)slowN=0}
+  if(!force){ft=ft*.95+dt0*1000*.05;const full=Math.min(devicePixelRatio||1,cfg.q==='high'?1.5:cfg.q==='medium'?1.15:.85);if(!document.hasFocus()){slowN=fastN=0}/* a window in the background is slowed on purpose */else if(ft>24&&pr>.6){if(++slowN>90){slowN=0;pr*=.88;held=now+20000;ren.setPixelRatio(pr);size()}}else{slowN=0;if(ft<11.5&&pr<full-.01&&now>held){if(++fastN>240){fastN=0;pr=Math.min(full,pr*1.12);ren.setPixelRatio(pr);size()}}else fastN=0}}
   if(!W){return}
   if(G&&me&&!state.paused){const n=Math.ceil(dt/.0125);for(let i=0;i<n;i++)if(G&&me)step(dt/n);if(!G||!me)return;camera(dt);cam.updateMatrixWorld();underCross(dt);views(dt);fx.update(dt,W);hud.update(dt,{G,me,actors,W,cam,kc,time,STREAKS,inZone,tagsL,nades});const e=new THREE.Euler().setFromQuaternion(cam.quaternion,'YXZ');listener(cam.position.x,cam.position.y,cam.position.z,e.y);flashL.t-=dt;if(flashL.t<0)flashL.intensity=0}
   else if(!G){menuT+=dt;const b=W.def,r=(W.x1-W.x0)*.47,a=menuT*.045+.9;cam.position.set(Math.cos(a)*r,12+Math.sin(menuT*.11)*2,Math.sin(a)*r*.8);cam.lookAt(0,1.8,0);cam.fov=48;cam.updateProjectionMatrix();fx.update(dt,W)}
