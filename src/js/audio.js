@@ -22,6 +22,10 @@ export function initAudio(v){if(C)return C.resume();try{C=new(window.AudioContex
   bufs.hurt=[make(.12,(d,n,sr)=>{let l=0;for(let i=0;i<n;i++){const t=i/sr;l+=.13*((Math.random()*2-1)-l);d[i]=l*Math.exp(-t*34)*3+Math.sin(6.283*130*t)*Math.exp(-t*36)*.8}})];
   bufs.pin=[click(3100,60,.16)];bufs.bounce=[click(1150,70,.14)];bufs.ui=[click(980,95,.07,.6)];bufs.streak=[make(.5,(d,n,sr)=>{for(let i=0;i<n;i++){const t=i/sr,f=t<.11?660:t<.22?880:1320;d[i]=(Math.sin(6.283*f*t)+.3*Math.sin(6.283*f*2*t))*(t<.22?.6:Math.exp(-(t-.22)*9)*.7)}})];
   bufs.jet=[make(3.4,(d,n,sr)=>{let l=0,m=0;for(let i=0;i<n;i++){const t=i/sr,e=Math.exp(-Math.pow((t-1.7)/.62,2)),a=.03+.12*e;l+=a*((Math.random()*2-1)-l);m+=.01*(l-m);d[i]=(l-m)*e*3}})];
+  bufs.rotor=[make(.2,(d,n,sr)=>{let l=0;for(let i=0;i<n;i++){const t=i/sr,e=Math.sin(Math.min(1,t/.17)*Math.PI);l+=.07*((Math.random()*2-1)-l);d[i]=(l*2.6+Math.sin(6.283*62*t)*.5)*e*e}})];
+  bufs.servo=[make(.42,(d,n,sr)=>{let p=0;for(let i=0;i<n;i++){const t=i/sr;p+=(210+70*Math.sin(t*15))/sr;d[i]=((p%1)*2-1)*.35*Math.sin(Math.min(1,t/.42)*Math.PI)}})];
+  bufs.zap=[make(.3,(d,n,sr)=>{for(let i=0;i<n;i++){const t=i/sr;d[i]=(Math.sin(6.283*120*t)>0?.5:-.5)*(Math.random()*.7+.3)*Math.exp(-t*9)}})];
+  bufs.brrt=[make(.2,(d,n,sr)=>{let l=0;for(let i=0;i<n;i++){const t=i/sr;l+=.12*((Math.random()*2-1)-l);d[i]=l*3*(.55+.45*Math.sin(6.283*66*t))*Math.min(1,t*60)*Math.min(1,(.2-t)*20)}})];
   bufs.beat=[make(.4,(d,n,sr)=>{for(let i=0;i<n;i++){const t=i/sr;d[i]=Math.sin(6.283*52*t)*Math.exp(-t*20)+(t>.17?.7*Math.sin(6.283*46*t)*Math.exp(-(t-.17)*20):0)}})];
   const w=make(6,(d,n,sr)=>{let l=0,m=0;for(let i=0;i<n;i++){const t=i/sr;l+=(.012+.007*Math.sin(t*6.283/3)+.005*Math.sin(t*6.283/2))*((Math.random()*2-1)-l);d[i]=l}for(let i=0;i<sr*.5;i++){const k=i/(sr*.5);d[i]=d[i]*k+d[n-(sr*.5|0)+i]*(1-k)}});audio.wind=C.createBufferSource();audio.wind.buffer=w;audio.wind.loop=true;audio.wind.loopEnd=5.4;audio.wg=C.createGain();audio.wg.gain.value=.05;audio.wind.connect(audio.wg);audio.wg.connect(out);audio.wind.start();
   audio.ready=true}

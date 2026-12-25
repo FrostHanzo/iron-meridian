@@ -21,14 +21,14 @@ export class ViewModel{
     this.sw.x=L(this.sw.x,Math.max(-1,Math.min(1,s.dx*.9)),1-Math.exp(-dt*9));this.sw.y=L(this.sw.y,Math.max(-1,Math.min(1,s.dy*.9)),1-Math.exp(-dt*9));
     this.bob+=dt*(s.speed*1.62+ .0);const m=Math.min(1,s.speed/4.8)*(s.air?.15:1),bA=(1-a*.88);
     const bx=Math.sin(this.bob)*.0085*m*bA*(1+this.spr*1.9),by=-Math.abs(Math.cos(this.bob))*.0085*m*bA*(1+this.spr*1.3)+Math.sin(this.t*1.5)*.0012*bA;
-    const P=U.pistol,H=P?[.1,-.125,-.44]:[.118,-.146,U.butt<-.3&&U.magP[0]<0?-.4:g.cls==='Launcher'?-.3:-.315],A=[0,-U.sightY,(P?-.4:g.optic==='acog'?-.135:g.optic?-.25:-.21)+U.sightA];
+    const P=U.pistol,H=this.gid==='reaper'?[.17,-.25,-.36]:P?[.1,-.125,-.44]:[.118,-.146,U.butt<-.3&&U.magP[0]<0?-.4:g.cls==='Launcher'?-.3:-.315],A=[0,-U.sightY,(P?-.4:g.optic==='acog'?-.135:g.optic?-.25:-.21)+U.sightA];
     if(g.scope)A[2]=-.13+U.sightA;
     const r=this.rig,sprK=this.spr*(1-a);let x=L(H[0],A[0],a),y=L(H[1],A[1],a),z=L(H[2],A[2],a),rx=0,ry=L(.02,0,a),rz=L(-.02,0,a);
     x+=Math.sin(a*Math.PI)*-.0;y+=Math.sin(a*Math.PI)*-.012;rz+=Math.sin(a*Math.PI)*.07;
     x+=bx-this.sw.x*.018*(1-a*.8);y+=by+this.sw.y*.014*(1-a*.8);ry+=this.sw.x*.07*(1-a*.8);rx+=this.sw.y*.05*(1-a*.8);rz+=this.sw.x*.09*(1-a*.65);
     if(P){y+=sprK*-.05;rx+=sprK*.75;z+=sprK*.06}else{x+=sprK*-.035;y+=sprK*-.045;z+=sprK*.055;ry+=sprK*.82;rx+=sprK*-.3;rz+=sprK*.28}rz+=Math.sin(this.bob)*.055*sprK;
     y+=this.air*.012*(1-a);rx+=this.air*-.04*(1-a);if(s.crouch)rz+=.05*(1-a);
-    const rs=1-S(s.raise);y-=rs*.24;rx-=rs*.7;rz+=rs*.35;if(s.mantle){y-=.2*s.mantle;rx-=.6*s.mantle}
+    const rs=1-(s.first!=null?S(s.first/.34):S(s.raise));y-=rs*.24;rx-=rs*.7;rz+=rs*.35;if(s.mantle){y-=.2*s.mantle;rx-=.6*s.mantle}
     // reload choreography
     let left=null,lk=0;const mg=U.magG,bo=U.boltG;mg.position.set(0,0,0);mg.rotation.set(0,0,0);mg.visible=true;bo.position.z=0;let bz=0;this.boltT+=dt;if(this.boltT<.09&&!g.bolt)bz=Math.sin(this.boltT/.09*Math.PI)*(P?.034:.03);
     if(P&&s.dry)bz=.034;
@@ -38,8 +38,11 @@ export class ViewModel{
       else if(g.shell){const c=(t*(s.shells||4))%1;lk=seg(t,.05,.14)*(1-seg(t,.88,1));left=[-.01,-.05-.09*Math.abs(Math.cos(c*Math.PI)),-.1]}
       else{mg.position.set(-.03*f,-.3*f,.05*f);mg.rotation.x=.4*f;mg.visible=!(t>.3&&t<.42);lk=seg(t,.06,.15)*(1-seg(t,E?.93:.8,E?1:.96));const M=U.magP;left=[-.03-.03*f,M[1]-.07-.3*f,-M[0]+.09+.05*f];y+=(t>te*.68&&t<te*.68+.06)?.008:0;rx+=(t>te*.68&&t<te*.68+.08)?.035:0;
         if(E){const c=seg(t,.72,.79),d=seg(t,.82,.86);bz=Math.max(bz,(P?.034:.05)*(1-(P?seg(t,.8,.84):0))*(P?1:c*(1-d)));if(!P){const w=seg(t,.7,.76)*(1-seg(t,.9,.96));left=[L(left[0],-.045,w),L(left[1],U.sightY*.55,w),L(left[2],-U.ej[0]+.05*c*(1-d)+.02,w)]}}}}
+    if(s.first!=null&&s.reload==null&&g.cls!=='Streak'){ // first time this gun comes up: rack it
+      const t=s.first,c=seg(t,.44,.6),d=seg(t,.66,.73),w=seg(t,.26,.42)*(1-seg(t,.8,.96));rz-=.32*w;rx+=.1*w;ry+=.1*w;bz=Math.max(bz,(P?.034:.05)*c*(1-d));left=[L(-.004,-.045,w),L(U.foreY-.05,U.sightY*.55,w),L(-U.foreA+.06,-U.ej[0]+.05*c*(1-d)+.02,w)];if(P&&w<.05)left=null}
+    if(this.gid==='reaper'){if(s.firing)this.spinV=26;this.spinV=(this.spinV||0)*Math.exp(-dt*1.8);bo.rotation.z+=this.spinV*dt;}
     if(s.bolt!=null&&s.bolt<1){const t=s.bolt;if(U.pump){const q=seg(t,.18,.42)*(1-seg(t,.5,.78));U.pump.position.z=q*.085;left=[-.004,U.foreY-.05,-U.foreA+.06+q*.085];lk=0;U.foreA0=U.foreA0??U.foreA;this.pumpZ=q*.085;rx+=q*.05;rz-=q*.04}else if(g.cls==='Sniper'&&g.bolt){const u=seg(t,.12,.26)*(1-seg(t,.74,.9)),q=seg(t,.28,.45)*(1-seg(t,.52,.72));bz=q*.085;rz+=u*-.18*(1-a*.6);rx+=u*.05;y-=.015*u;x+=.01*u;U.boltG.rotation.z=0}}else{this.pumpZ=0;if(U.pump)U.pump.position.z=0}
-    bo.position.z=bz;
+    bo.position.z=this.gid==='reaper'?0:bz;if(this.gid==='reaper'){const q=U.sightY*0+.04;bo.position.x=Math.sin(bo.rotation.z)*q;bo.position.y=q-Math.cos(bo.rotation.z)*q}
     x+=k.y*.012;y+=k.p*.004;z+=k.z*.9;rx+=k.p*.055+k.z*.12*(1-a*.7);ry+=k.y*.025;rz+=k.r*.02;
     const nd=s.nade?S(Math.min(1,s.nade*4))*(1-S((s.nade-.8)*5)):0,ml=s.melee?Math.sin(Math.min(1,s.melee)*Math.PI):0;y-=.16*Math.max(nd,ml*.6);rx-=.35*Math.max(nd,ml);x+=ml*.05;
     r.position.set(x,y,z);r.rotation.set(rx,ry,rz,'YXZ');const hide=g.scope&&s.ads>.86;r.visible=!hide;this.arms.g.visible=!hide;

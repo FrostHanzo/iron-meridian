@@ -1,7 +1,7 @@
 {
   "name": "Iron Meridian",
   "short_name": "Iron Meridian",
-  "description": "A free first-person shooter against bots. Twelve maps, five modes, 33 guns and full controller support.",
+  "description": "A free first-person shooter against bots. Twelve maps, six modes, 33 guns, 22 scorestreaks and full controller support.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

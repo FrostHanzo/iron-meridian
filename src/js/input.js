@@ -4,7 +4,7 @@ if(!cfg.v2){cfg.v2=1;cfg.pad=4}cfg.pad=Math.max(1,Math.min(14,Math.round(cfg.pad
 export function load(k,d={}){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
 export function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 export const inp={dx:0,dy:0,mx:0,mz:0,lx:0,ly:0,keys:{},hit:{},pad:false,locked:false,active:false,fire:false,ads:false,lockFail:false};
-const MAP={KeyW:'f',KeyS:'b',KeyA:'l',KeyD:'r',ArrowUp:'f',ArrowDown:'b',ArrowLeft:'l',ArrowRight:'r',ShiftLeft:'sprint',ShiftRight:'sprint',Space:'jump',KeyC:'crouch',KeyX:'prone',KeyZ:'prone',KeyR:'reload',KeyF:'melee',KeyV:'melee',KeyQ:'swap',Digit1:'w1',Digit2:'w2',KeyG:'leth',KeyE:'tac',Digit3:'s1',Digit4:'s2',Digit5:'s3',Tab:'score',Escape:'pause',KeyP:'pause',Enter:'use'};
+const MAP={KeyW:'f',KeyS:'b',KeyA:'l',KeyD:'r',ArrowUp:'f',ArrowDown:'b',ArrowLeft:'l',ArrowRight:'r',ShiftLeft:'sprint',ShiftRight:'sprint',Space:'jump',KeyC:'crouch',KeyX:'prone',KeyZ:'prone',KeyR:'reload',KeyF:'melee',KeyV:'melee',KeyQ:'swap',Digit1:'w1',Digit2:'w2',KeyG:'leth',KeyE:'tac',Digit3:'s1',Digit4:'s2',Digit5:'s3',Digit6:'s4',Tab:'score',Escape:'pause',KeyP:'pause',Enter:'use'};
 const K=inp.keys,H=inp.hit;const press=k=>{if(!K[k])H[k]=true;K[k]=true},rel=k=>{K[k]=false};
 let cv;const drag={on:false};
 export function setup(canvas,onPause){cv=canvas;
