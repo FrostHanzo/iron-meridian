@@ -4,22 +4,22 @@ import {GUNS,PRIM,SEC,ATTS,PERKS,CAMOS,buildStats,IN,STREAKS as SK,canAtt,legal,
 import {SoldierView,loadSoldier,calibrate} from './soldier.js';import {ViewModel} from './view.js';
 import {makeSky,backdrop,signMesh,FX} from './env.js';import {initAudio,play,listener,setVolume} from './audio.js';
 import {cfg,inp,setup,lock,unlock,poll,rumble,took,clearHits,load,save,glyph} from './input.js';
-import {hud,ui} from './ui.js';import {Streaks} from './streaks.js';
+import {hud,ui} from './ui.js';import {Streaks} from './streaks.js';import {Post} from './post.js';
 
 const $=i=>document.getElementById(i),R=Math.random,clamp=(x,a,b)=>x<a?a:x>b?b:x,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),D=Math.PI/180,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 // ---- movement constants, in engine units (inches) converted to metres ----
 export const MV={speed:190*IN,sprint:1.5,strafe:.8,back:.7,crouch:.65,prone:.15,accel:9,air:1,fric:5.5,stop:100*IN,grav:800*IN,jump:Math.sqrt(2*800*39)*IN,sprintT:4,eye:[60*IN,40*IN,11*IN],h:[70*IN,50*IN,30*IN]};
 const NAMES=['Ortega','Vance','Kowalski','Reyes','Hale','Brandt','Okafor','Lindqvist','Marsh','Duval','Sato','Petrov','Ibarra','Quill','Rourke','Novak','Teague','Adeyemi','Castell','Whitlock'];
 const DIFF=[{n:'Recruit',react:.62,err:3.7,turn:4.5,track:1,burst:.5,dmg:.7},{n:'Regular',react:.4,err:2.2,turn:7,track:1.6,burst:.7,dmg:.9},{n:'Hardened',react:.26,err:1.35,turn:10,track:2.4,burst:.9,dmg:1},{n:'Veteran',react:.15,err:.75,turn:15,track:3.6,burst:1,dmg:1}];
-export const MODES={tdm:{n:'Team Deathmatch',lim:75,time:600,d:'First team to 75 kills, or the lead after ten minutes.'},hp:{n:'Hardpoint',lim:150,time:600,d:'Hold the moving zone. One point a second.'},dom:{n:'Domination',lim:200,time:600,d:'Capture and hold A, B and C. Each flag scores every five seconds.'},kc:{n:'Kill Confirmed',lim:75,time:600,d:'Kills only count when you pick up the tags.'},ffa:{n:'Free-for-All',lim:30,time:600,d:'Everyone is a target. First to 30.'},trick:{n:'Trickshot',lim:1,time:900,d:'One kill wins, but only if it is a trick shot. Nobody shoots back.'}};
-let STREAKS=[];const pickStreaks=()=>{STREAKS=G&&G.mode==='trick'?[]:profile.streaks.map(id=>({id,...SK[id]})).sort((a,b)=>a.c-b.c)};
+export const MODES={tdm:{n:'Team Deathmatch',lim:75,time:600,d:'First team to 75 kills, or the lead after ten minutes.'},hp:{n:'Hardpoint',lim:150,time:600,d:'Hold the moving zone. One point a second.'},dom:{n:'Domination',lim:200,time:600,d:'Capture and hold A, B and C. Each flag scores every five seconds.'},kc:{n:'Kill Confirmed',lim:75,time:600,d:'Kills only count when you pick up the tags.'},ffa:{n:'Free-for-All',lim:30,time:600,d:'Everyone is a target. First to 30.'}};
+let STREAKS=[];const pickStreaks=()=>{STREAKS=profile.streaks.map(id=>({id,...SK[id]})).sort((a,b)=>a.c-b.c)};
 // ---- bullet penetration ----
 // Depth in inches a round can cross, by material and by gun class [small, medium, large].
 // Damage left = 1 - thickness / depth, summed over up to five surfaces, bodies included.
 const DEPTH={wood:[8,14,18],leaf:[60,80,90],cloth:[99,99,99],rail:[99,99,99],glass:[30,40,50],stucco:[6.5,12,14.5],plaster:[6.5,12,14.5],siding:[8,14,18],plain:[8,14,18],sand:[2,6,8],snow:[4,9,12],grass:[2,6,8],metal:[3.2,8,10.5],steel:[2,4.5,7],paint:[2,4.5,7],concrete:[2,10,13],brick:[2.5,12.5,14],marble:[2,8,11],tile:[2,8,11],flesh:[20,33,45]};
 const depthOf=(m,g)=>(DEPTH[m]||DEPTH.concrete)[g.pclass??1]*(g.pen||1);
 
-let ST=null;const STW={mini:'reaper',gl:'thumper'};
+let post=null,hurtF=0;let ST=null;const STW={mini:'reaper',gl:'thumper'};
 let ren,scene,cam,vm,W,fx,sky,sun,th,actors=[],me,G=null,time=0,nades=[],objs=[],hist=[],histT=0,kc=null,flashL,env,pmrem,previewOn=false;
 export const state={get G(){return G},get W(){return W},get me(){return me},get actors(){return actors},get cam(){return cam},get ren(){return ren},get vm(){return vm},get fx(){return fx},get scene(){return scene},get hover(){return hovV},get ST(){return ST},get objs(){return objs},get drops(){return drops}};
 
@@ -54,7 +54,7 @@ function physics(a,i,dt){
     if(!tryMantle(a)&&a.grounded&&!a.dive){if(a.stance>0){setStance(a,a.stance===2?1:0)}else if(time-a.landT>.08){v.y=MV.jump*(time-a.landT<.45?.8:1);a.grounded=false;a.jumpT=time;if(a.isMe)play('cloth',.3)}}
   }else if(!a.grounded&&i.fwd>.6&&i.hold&&time-a.jumpT>.12)tryMantle(a);
   const wasG=a.grounded;v.y-=MV.grav*dt;a.hitWall=false;W.move(a,dt);
-  if(a.grounded&&!wasG){const f=-a.landV;if(f>1.5){a.landT=time;play('land',Math.min(.8,f*.09),a.isMe?null:a.pos,5);if(a.isMe){hud.dip=Math.min(.16,f*.017);rumble(.2,.1,70)}if(f>9.6&&!a.perks.light&&G.mode!=='trick')hurt(a,Math.min(95,(f-9.6)*24),null,{fall:1})}}
+  if(a.grounded&&!wasG){const f=-a.landV;if(f>1.5){a.landT=time;play('land',Math.min(.8,f*.09),a.isMe?null:a.pos,5);if(a.isMe){hud.dip=Math.min(.16,f*.017);rumble(.2,.1,70)}if(f>9.6&&!a.perks.light)hurt(a,Math.min(95,(f-9.6)*24),null,{fall:1})}}
   if(a.pos.y<-20)hurt(a,999,null,{fall:1});
   // footsteps
   const s=Math.hypot(v.x,v.z);if(a.grounded&&s>1.4&&!a.dive){a.stepD+=s*dt;const L=a.sprinting?2.05:a.stance?1.5:1.7;if(a.stepD>L){a.stepD=0;const q=(a.sprinting?.5:a.stance?.1:.28);const m=W.gmat==='metal'||W.gmat==='steel';const dq=a.perks.dead?.3:1;if(a.isMe){play(m?'stepm':'step',q*.5*dq);if(!a.perks.dead&&a.sprinting)noise(a,90)}else play(m?'stepm':'step',q*dq*(me&&a.enemy(me)?(me.perks.aware?1.9:1.15):.5),a.pos,me&&me.perks.aware?4.6:3.4)}}
@@ -112,7 +112,7 @@ function weaponTick(a,i,dt){const w=a.w,g=w.g;
     if(g.every&&++a.nshot%g.every[0]===0){a.next=time+g.every[1];play('bolt',a.isMe?.5:.35,a.isMe?null:a.pos,4,.9)}}
   else if(w.ammo===0&&w.res>0&&!a.rel&&can&&time>a.next+.12&&(a.isMe||R()<.1))reload(a);
 }
-function fire(a){const w=a.w,g=w.g;w.ammo--;if(a.isMe){noteTrick(a);if(G.mode==='trick')w.res=Math.max(w.res,g.mag)}a.lastFire=time;a.shots++;if(!g.supp)a.ping=time;if(g.rocket)return rocket(a);
+function fire(a){const w=a.w,g=w.g;w.ammo--;if(a.isMe)noteTrick(a);a.lastFire=time;a.shots++;if(!g.supp)a.ping=time;if(g.rocket)return rocket(a);
   a.eyePos(o1);const n=g.pellets||1,ads=a.ads>.95;const st=[1,.85,.75][a.stance];const mvk=clamp(Math.hypot(a.vel.x,a.vel.z)/4.5,0,1)*.5+(a.grounded?0:.7);const cone=g.pellets?(ads?g.adsSp:g.hip[0]):ads?0:clamp((g.hip[0]*st+(g.hip[1]-g.hip[0])*(mvk+a.spread))*(1-a.ads*.75),0,g.hip[1]*1.2);
   const mz=a.isMe||!a.view?null:a.view.muzzle(V());let hitE=null,head=false,dead=null,tot={};
   for(let k=0;k<n;k++){a.dir(d1);const s=cone*.5*D*Math.sqrt(R()),t=R()*6.283;const rt=V(Math.cos(a.yaw),0,-Math.sin(a.yaw)),up=V().crossVectors(rt,d1);const d=d1.clone().addScaledVector(rt,Math.cos(t)*s).addScaledVector(up,Math.sin(t)*s).normalize();
@@ -170,30 +170,29 @@ function explode(p,a,k,big,tag){if(k==='flash'){play('pistol',1.2,p,16,1.25,.4);
   for(const b of actors)if(b.alive&&(a.enemy(b)||b===a)){const e=V(b.pos.x,b.pos.y+b.h*.55,b.pos.z),d=e.distanceTo(p);if(d<rad&&(W.los(p.clone().add(V(0,.2,0)),e)||W.los(p.clone().add(V(0,.3,0)),b.eyePos(V())))){const was=b.alive;hurt(b,(mx+(mn-mx)*d/rad)*(b.perks.flak?.35:1),a,{gun:tag||(big?'strike':k),p:p.clone(),dir:e.clone().sub(p).normalize(),boom:1});if(a.isMe&&b!==a&&was)hud.hit(false,!b.alive)}}}
 
 // ================= damage, scoring =================
-function hurt(b,dmg,a,o){if(o)o.full=b.hp>=99;if(!b.alive||!G||G.phase!=='play'&&G.phase!=='menu')return;if(G.mode==='trick'&&!b.isMe&&b.hp-dmg<=0){const T=trickName(o&&o.trick);if(!T||!T.ok){b.hp=100;b.lastHit=time-9;if(a&&a.isMe)hud.note('Clean hit, no trick',T?'Spin at least 180 degrees, or do that in the air':'Spin at least 180 degrees before you fire');return}G.trickWin=1}
-  b.hp-=dmg;b.lastHit=time;if(a&&a!==b)b.dmgBy[a.id]=(b.dmgBy[a.id]||0)+dmg;
+function hurt(b,dmg,a,o){if(o)o.full=b.hp>=99;if(!b.alive||!G||G.phase!=='play'&&G.phase!=='menu')return;b.hp-=dmg;b.lastHit=time;if(a&&a!==b)b.dmgBy[a.id]=(b.dmgBy[a.id]||0)+dmg;
   if(b.isMe){hud.hurt(a?a.pos:o.p,b);play('hurt',.6);rumble(.5,.5,90);const f=b.perks.tough?.35:1;b.kvp+=(30+R()*26)*f;b.kvy+=(R()-.5)*50*f;if(!b.kp)b.kp=1e-5}
   else if(a&&b.ai){b.ai.heard=a.pos.clone();b.ai.heardT=time;b.ai.hitBy=a;b.ai.hitT=time;b.ai.shake=1}
   if(b.hp<=0)kill(b,a,o)}
-function addScore(a,n,why,mom=1){a.sc+=n;if(G.mode==='trick'){if(a.isMe)hud.score(n,why);return}const m=(a.perks.hard?1.25:1)*mom;const s0=a.run;a.run+=n*m;if(a.isMe){hud.score(n,why);STREAKS.forEach((s,i)=>{if(s0<s.c&&a.run>=s.c){a.ready.push(s.id);a.sel=a.ready.length-1;hud.note(s.n+' ready',inp.pad?'D-pad right to use it':`Press ${i+3}`);play('streak',.5)}});const top=STREAKS.length?STREAKS[STREAKS.length-1].c:1e9;if(a.run>=top)a.run-=top;/* past the last one it starts over */hud.streaks(a,STREAKS)}else if(G.diff>0){const k=[1,.85,.62,.5][G.diff],cd=G.botCd=G.botCd||{};for(const id of BOTSTK){const c=SK[id].c*k;if(s0<c&&a.run>=c&&time>(cd[id]||0)&&time>(cd.all||0)){cd[id]=time+(id==='heli'||id==='dogs'?110:50);cd.all=time+9;botStreak(a,id);break}}}}
+function addScore(a,n,why,mom=1){a.sc+=n;const m=(a.perks.hard?1.25:1)*mom;const s0=a.run;a.run+=n*m;if(a.isMe){hud.score(n,why);STREAKS.forEach((s,i)=>{if(s0<s.c&&a.run>=s.c){a.ready.push(s.id);a.sel=a.ready.length-1;hud.note(s.n+' ready',inp.pad?'D-pad right to use it':`Press ${i+3}`);play('streak',.5)}});const top=STREAKS.length?STREAKS[STREAKS.length-1].c:1e9;if(a.run>=top)a.run-=top;/* past the last one it starts over */hud.streaks(a,STREAKS)}else if(G.diff>0){const k=[1,.85,.62,.5][G.diff],cd=G.botCd=G.botCd||{};for(const id of BOTSTK){const c=SK[id].c*k;if(s0<c&&a.run>=c&&time>(cd[id]||0)&&time>(cd.all||0)){cd[id]=time+(id==='heli'||id==='dogs'?110:50);cd.all=time+9;botStreak(a,id);break}}}}
 const BOTSTK=['uav','seek','cuav','strike','heli','dogs'];
 function botStreak(a,id){const foe=a.enemy(me),who=foe?'Enemy':'Friendly';if(id==='uav'){if(foe)G.euav=time+30;else G.uav=Math.max(G.uav,time+30)}else if(id==='seek')drone(a,'seek');else if(id==='cuav')jam(a);else if(id==='strike')airstrike(a);else ST.use(a,id);hud.note(`${who} ${SK[id].n.toLowerCase()}`,foe?(id==='uav'?'They can see where you are':id==='cuav'?'Your map is down for 30 seconds':id==='heli'?'Stay indoors or shoot it down':id==='dogs'?'Find a wall for your back':id==='strike'?'Get indoors':'Find cover'):'');play(id==='strike'?'jet':'streak',.5,null,6,foe?.7:1)}
 const jam=a=>{if(a.isMe||!a.enemy(me)){G.jamThem=time+30;G.euav=0}else G.jamUs=time+30};
 function airstrike(a){const es=actors.filter(b=>b.alive&&a.enemy(b));const pts=[];for(let q=0;q<5;q++){const e=es[q%Math.max(1,es.length)];const z=e?e.pos:V();pts.push({p:V(z.x+(R()-.5)*3,0,z.z+(R()-.5)*3),t:2.6+q*.38})}objs.push({k:'strike',t:0,pts,a})}
 const KN={knife:'Knife',frag:'Frag',semtex:'Semtex',axe:'Combat axe',strike:'Airstrike',seek:'Seeker drone',swarm:'Swarm',sentry:'Sentry gun',rc:'Bomb buggy',guard:'Microwave dish',storm:'Cluster missile',dragon:'Gun drone',agr:'Ground robot',heli:'Attack helicopter',escort:'Escort drone',hog:'Strafing run',lode:'Missile',vtol:'Gunship',dogs:'Robot hound',care:'Supply crate'};const STK=new Set(['strike','seek','swarm','sentry','rc','guard','storm','dragon','agr','heli','escort','hog','lode','vtol','dogs','care','reaper','thumper']);export const killName=k=>KN[k]||(GUNS[k]?GUNS[k].name:'Explosion');
-function kill(b,a,o){if(b.isMe&&ST&&ST.remote)ST.end();if(G.mode!=='trick')dropGun(b);b.drop=0;b.nadeFrom=undefined;b.alive=false;b.hp=0;b.d++;b.respawn=b.isMe?5.6:3+R()*1.5;b.streakWas=b.streak||0;b.streak=0;b.run=0;b.brst=0;b.want=0;b.deathT=time;b.deathP=b.eyePos(V());
+function kill(b,a,o){if(b.isMe&&ST&&ST.remote)ST.end();dropGun(b);b.drop=0;b.nadeFrom=undefined;b.alive=false;b.hp=0;b.d++;b.respawn=b.isMe?5.6:3+R()*1.5;b.streakWas=b.streak||0;b.streak=0;b.run=0;b.brst=0;b.want=0;b.deathT=time;b.deathP=b.eyePos(V());
   const imp=(o.dir||V()).clone().multiplyScalar(o.boom?5.2:o.gun==='longbow'||o.gun==='breacher'?3.4:1.7);if(o.boom)imp.y+=3.2;if(b.view){b.view.show(true);b.view.die(W,b.vel.clone(),imp,o.p?o.p.y:b.pos.y+1.2);b.view.dieArgs=[b.vel.clone(),imp,o.p?o.p.y:b.pos.y+1.2]}
   const kn=o.gun;hud.feed(a,b,KN[kn]||(GUNS[kn]?GUNS[kn].name:'Fell'),(o.head?' · head':'')+(o.wall?' · through cover':''),me);
   if(a&&a!==b){a.k++;a.streak=(a.streak||0)+1;if(G.mode==='tdm')G.score[a.team]++;if(G.mode==='kc')dropTag(b);a.chain=time-(a.lastK??-9)<4.2?(a.chain||1)+1:1;a.lastK=time;
     const mom=STK.has(kn)?.35:1;addScore(a,100,'Kill',mom);const M=(n,t)=>{addScore(a,n,t,mom);if(a.isMe)hud.medal(t)};
-    if(!G.fb){G.fb=1;M(100,'First blood')}if(o.head)M(25,'Headshot');if(o.dist>32&&!KN[kn])M(50,'Longshot');if(GUNS[kn]&&GUNS[kn].cls==='Sniper'&&o.full)M(25,'One shot, one kill');if(kn==='axe')M(50,'Hatchet');if(kn==='care')M(100,'Special delivery');if(a.isMe&&(kn==='axe'||GUNS[kn]&&!GUNS[kn].streak)){const T=trickName(o.trick);if(T&&(T.ok||GUNS[kn]&&GUNS[kn].cls==='Sniper'&&/scope/.test(T.n))){M(T.pts,T.n);G.trick=T.n}}if(!a.alive)M(50,'Afterlife');
+    if(!G.fb){G.fb=1;M(100,'First blood')}if(o.head)M(25,'Headshot');if(o.dist>32&&!KN[kn])M(50,'Longshot');if(GUNS[kn]&&GUNS[kn].cls==='Sniper'&&o.full)M(25,'One shot, one kill');if(kn==='axe')M(50,'Hatchet');if(kn==='care')M(100,'Special delivery');if(a.isMe&&(kn==='axe'||GUNS[kn]&&!GUNS[kn].streak)){const T=trickName(o.trick);if(T&&(T.ok||GUNS[kn]&&GUNS[kn].cls==='Sniper'&&/scope/.test(T.n))){M(T.pts,T.n);o.tn=T.n}}if(!a.alive)M(50,'Afterlife');
     if(a.nem===b){M(50,'Revenge');a.nem=null}else if(actors.some(h=>h!==a&&!h.enemy(a)&&h.nemT>time-3&&h.nem===b))M(25,'Avenger');
     const top=actors.reduce((p,q)=>q.sc>p.sc?q:p);if(top===b&&b.sc>600)M(50,'Kingslayer');if((a.lossRun||0)>=3)M(50,'Comeback');a.lossRun=0;
     const RK={2:[50,'Double kill'],3:[100,'Triple kill'],4:[150,'Fury kill'],5:[200,'Frenzy kill'],6:[250,'Super kill'],7:[300,'Mega kill'],8:[350,'Ultra kill']}[a.chain];if(RK)M(...RK);else if(a.chain>8)M(400,'Kill chain');
     const KS={5:[50,'Bloodthirsty'],10:[100,'Merciless'],15:[150,'Ruthless'],20:[200,'Relentless'],25:[250,'Brutal'],30:[500,'Nuclear']}[a.streak];if(KS)M(...KS);if((b.streakWas||0)>=5)M(50,'Buzz kill');b.nemT=time;b.lossRun=(b.lossRun||0)+1;b.nem=a;
     for(const id in b.dmgBy){const h=actors[id];if(h&&h!==a&&h.alive&&h.enemy(b)&&b.dmgBy[id]>25){h.a++;addScore(h,Math.min(75,25*Math.ceil(b.dmgBy[id]/34)),'Assist')}}
     if(a.perks.scav){a.w.res=Math.min(a.w.g.res*1.5,a.w.res+a.w.g.mag);if(a.leth)a.ln=Math.max(a.ln,1);if(a.isMe)hud.ammo(a)}
-    G.last={k:a.id,v:b.id,t:time,gun:kn};if(a.isMe){play('kill',.55)}}
+    G.last={k:a.id,v:b.id,t:time,gun:kn,trick:o.tn};if(a.isMe){play('kill',.55)}}
   b.streakWas=0;b.dmgBy={};
   if(b.isMe){hud.dead(a&&a!==b?a:null,o,b);b.kcAt=a&&a!==b?time+1.5:1e9;b.killer=a;unzoom()}
   checkEnd()}
@@ -206,7 +205,7 @@ function nearby(a){const c=ST.crate(a);if(c)return{crate:c,t:`Hold ${useKey()} f
 function takeNear(a,q){if(q.crate){q.crate.gone=1;a.ready.push(q.crate.crate);a.sel=a.ready.length-1;hud.note(SK[q.crate.crate].n,'Yours to use');play('streak',.5);hud.streaks(a,STREAKS);return}
   const d=q.gun;drops.splice(drops.indexOf(d),1);scene.remove(d.m);const sl=a.w.g.streak?0:a.cur;if(a.ws.filter(w=>!w.g.streak).length<2){a.ws.splice(1,0,d.w);a.cur=-1;draw(a,1)}else{dropGun(a,a.ws[sl]);a.ws[sl]=d.w;a.cur=-1;draw(a,sl)}cancelReload(a);called(a,'Canswap')}
 function unzoom(){me.ads=0;hud.scope(0)}
-function checkEnd(){if(G.phase!=='play')return;const l=MODES[G.mode].lim;let w=null;if(G.mode==='trick'){if(G.trickWin&&actors.some(b=>!b.isMe&&!b.alive)){w=0;G.score[0]=1}else if(G.t<=0)w=-1}else if(G.mode==='ffa'){const t=actors.reduce((p,q)=>q.k>p.k?q:p);if(t.k>=l||G.t<=0)w=t.isMe?0:1}else if(G.score[0]>=l||G.score[1]>=l||G.t<=0)w=G.score[0]===G.score[1]?-1:G.score[0]>G.score[1]?0:1;
+function checkEnd(){if(G.phase!=='play')return;const l=MODES[G.mode].lim;let w=null;if(G.mode==='ffa'){const t=actors.reduce((p,q)=>q.k>p.k?q:p);if(t.k>=l||G.t<=0)w=t.isMe?0:1}else if(G.score[0]>=l||G.score[1]>=l||G.t<=0)w=G.score[0]===G.score[1]?-1:G.score[0]>G.score[1]?0:1;
   if(w!==null){if(ST.remote)ST.end();hud.use(null);G.phase='end';G.win=w;G.endT=0;hud.end(w,G);inp.active=false;for(const a of actors)a.vel.set(0,0,0)}}
 
 // ================= spawning =================
@@ -225,7 +224,7 @@ function spawn(a){const s=pickSpawn(a);a.pos.set(s.x,s.y+.01,s.z);a.vel.set(0,0,
 const e1=V(),e2=V();
 function visible(a,b){const e=a.eyePos(e1);b.eyePos(e2);if(W.los(e,e2))return 1;e2.y-=b.eye*.38;return W.los(e,e2)?.8:0}
 function bot(a,dt){const q=a.ai,Df=DIFF[G.diff],I={x:0,z:0,fwd:0,side:0,sprint:false,jump:false,ads:false,fire:false};
-  q.scan-=dt;if(G.mode==='trick'){q.tgt=null;q.hitBy=null;if(!q.hold&&R()<dt*.12&&a.grounded)q.hold=time+3+R()*5;if(q.hold&&time>q.hold)q.hold=0}else if(q.scan<=0){q.scan=.09+R()*.05;let best=null,bs=1e9;for(const b of actors)if(b.alive&&a.enemy(b)){const dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z,d=Math.hypot(dx,dz);if(d>70)continue;const an=Math.abs(wrap(Math.atan2(-dx,-dz)-a.yaw));const fov=q.tgt===b?2:d<5?2.1:1.15*(b.perks.cold?.72:1);if(an>fov)continue;if(!visible(a,b))continue;const s=d+(q.tgt===b?-8:0)+an*6;if(s<bs){bs=s;best=b}}
+  q.scan-=dt;if(q.scan<=0){q.scan=.09+R()*.05;let best=null,bs=1e9;for(const b of actors)if(b.alive&&a.enemy(b)){const dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z,d=Math.hypot(dx,dz);if(d>70)continue;const an=Math.abs(wrap(Math.atan2(-dx,-dz)-a.yaw));const fov=q.tgt===b?2:d<5?2.1:1.15*(b.perks.cold?.72:1);if(an>fov)continue;if(!visible(a,b))continue;const s=d+(q.tgt===b?-8:0)+an*6;if(s<bs){bs=s;best=b}}
     if(best){if(q.tgt!==best){q.see=q.tgt?Df.react*.4:0;q.err=[(R()-.5)*2,(R()-.5)*2]}q.tgt=best;q.last=best.pos.clone();q.lostT=time}else if(q.tgt){if(!q.tgt.alive||time-q.lostT>.9){if(q.tgt.alive){q.goal=q.last;q.path=null;q.goalT=time+7}q.tgt=null;q.see=0}}q.vis=!!best}
   if(!q.tgt&&q.hitBy&&time-q.hitT<1.2&&q.hitBy.alive){q.look=Math.atan2(-(q.hitBy.pos.x-a.pos.x),-(q.hitBy.pos.z-a.pos.z));q.force=time+.6}
   q.shake*=Math.exp(-dt*4);let ty=a.yaw,tp=0,speed=Df.turn;
@@ -285,8 +284,7 @@ function player(dt){const a=me,g=a.w.g;const K=inp.keys;let dy=0,dp=0;const zoom
   const I={x:f[0]*inp.mz+r[0]*inp.mx,z:f[1]*inp.mz+r[1]*inp.mx,fwd:inp.mz,side:inp.mx,sprint,jump,hold:!!K.jump,ads:adsK,fire:!!K.fire,fireNew,reload:took('reload'),melee:took('melee'),nadeHold:a.nadeKind?!!K[a.nadeKey]:false};
   if(took('leth')){I.nade='leth';I.nadeHold=true}else if(took('tac')){I.nade='tac';I.nadeHold=true}
   if(took('swap')){if(a.ws.length>1)swap(a,(a.cur+1)%a.ws.length);else hud.note('No other weapon','')}if(took('w1'))swap(a,0);if(took('w2'))swap(a,1);
-  {const q=G.mode==='trick'?null:nearby(a);hud.use(q&&!a.useDone?q.t:null);if(q&&(I.reload||a.useT>0)||a.useDone){if(K.reload&&!a.useDone){a.useT=(a.useT||0)+dt;if(a.useT>.3&&q){a.useDone=1;I.reload=false;takeNear(a,q)}else I.reload=false}else if(!K.reload){I.reload=a.useT>0&&!a.useDone;a.useT=0;a.useDone=0}else I.reload=false}else a.useT=0}
-  if(G.mode==='trick'){if(took('s1')||took('sUp')){if(a.grounded){G.spot=[a.pos.clone(),a.yaw,a.pitch];hud.note('Spot saved',inp.pad?'D-pad down to come back to it':'Press 4 to come back to it');play('pin',.6)}}if((took('s2')||took('sDown'))&&G.spot){a.pos.copy(G.spot[0]);a.vel.set(0,0,0);a.yaw=G.spot[1];a.pitch=G.spot[2];a.mantle=null;a.dive=0;a.drop=0;for(const w of a.ws){w.seen=false;w.ammo=w.g.mag}a.raise=0;a.first=true;a.ln=a.leth?1:0;a.tn=a.tac?2:0;hud.ammo(a)}took('s3');took('s4');took('sUse')}
+  {const q=nearby(a);hud.use(q&&!a.useDone?q.t:null);if(q&&(I.reload||a.useT>0)||a.useDone){if(K.reload&&!a.useDone){a.useT=(a.useT||0)+dt;if(a.useT>.3&&q){a.useDone=1;I.reload=false;takeNear(a,q)}else I.reload=false}else if(!K.reload){I.reload=a.useT>0&&!a.useDone;a.useT=0;a.useDone=0}else I.reload=false}else a.useT=0}
   STREAKS.forEach((q,i)=>{if(took('s'+(i+1)))useStreak(a,q.id)});{const n=a.ready.length,u=took('sUp'),d=took('sDown');if(n&&(u||d)){a.sel=(a.sel+(u?1:n-1))%n;play('ui',.3);hud.streaks(a,STREAKS)}if(took('s4')&&n){const o=a.ready.find(r=>!STREAKS.some(q=>q.id===r));if(o)useStreak(a,o)}if(took('sUse')&&n)useStreak(a,a.ready[Math.min(a.sel,n-1)])}
   const br=g.scope&&a.ads>.9;if(br){const hold=K.sprint&&hud.breath>0;hud.breath=clamp(hud.breath+(hold?-dt/4:dt/5),0,1);const m=(hold?.08:1)*(g.steady||1);a.yaw+=Math.cos(time*1.1)*.00045*m;a.pitch+=Math.sin(time*1.9)*.00036*m}
   physics(a,I,dt);weaponTick(a,I,dt);
@@ -355,7 +353,7 @@ function camera(dt){const a=me;hud.dip*=Math.exp(-dt*8);hud.shake*=Math.exp(-dt*
 }
 let hovT=0,hovV=0;function underCross(dt){hovT-=dt;if(hovT>0)return;hovT=.05;hovV=0;if(!me.alive||kc||ST.remote)return;const e=me.eyePos(V()),d=me.dir(V()),h=W.ray(e.x,e.y,e.z,d.x,d.y,d.z,70);let b=h?h.t:70;for(const q of actors)if(q!==me&&q.alive){const r=hitActor(q,e,d,b);if(r){b=r.t;hovV=q.enemy(me)?(q.perks.cold?0:2):1}}}
 function record(){hist.push({t:time,s:actors.map(a=>({x:a.pos.x,y:a.pos.y-a.stepOff,z:a.pos.z,yaw:a.yaw,pitch:a.pitch,ky:a.ky,kp:a.kp,h:a.stance,eye:a.eye,vx:a.vel.x,vz:a.vel.z,alive:a.alive,sprint:a.sprinting,ads:a.ads,reload:a.rel?a.relT/a.rel:0,air:!a.grounded,shots:a.shots,rs:a.drop>0?1-a.drop:a.raise,fr:a.drop>0||!a.first||a.raise>=1?null:a.raise,nd:a.nadeKind?a.nadeT/.9:0,ml:a.melee,bl:a.w&&a.w.g.bolt?a.bolt:null,wp:a.w?[a.w.id,a.w.atts,a.w.camo]:null}))});while(hist.length&&hist[0].t<time-11)hist.shift()}
-function startKc(k,v,t,final){kc={k,v,t0:t,t:Math.max(hist[0].t,t-(G.mode==='trick'?6:final?4.2:3.6)),final,frames:hist.slice(),sh:null,ragged:false};hud.killcam(actors[k],final);for(const a of actors)if(a.view)a.view.rag=null}
+function startKc(k,v,t,final){kc={k,v,t0:t,t:Math.max(hist[0].t,t-(final&&G.last.trick?5.5:final?4.2:3.6)),final,frames:hist.slice(),sh:null,ragged:false};hud.killcam(actors[k],final,final&&G.last.trick);for(const a of actors)if(a.view)a.view.rag=null}
 function mixS(a,b,k){const o={...a};for(const q of['x','y','z','pitch','eye','vx','vz','ads','kp','ky','rs'])o[q]=a[q]+(b[q]-a[q])*k;o.yaw=a.yaw+wrap(b.yaw-a.yaw)*k;return o}
 function killcam(dt){const slow=kc.final&&kc.t>kc.t0-.35&&kc.t<kc.t0+.35?.32:1;kc.t+=dt*slow;const F=kc.frames;let i=kc.i||0;while(i<F.length-2&&F[i+1].t<=kc.t)i++;kc.i=i;const A=F[i],B=F[i+1],k=clamp((kc.t-A.t)/(B.t-A.t||1),0,1);kc.S=A.s.map((s,j)=>s.alive===B.s[j].alive?mixS(s,B.s[j],k):s);
   const s=kc.S[kc.k];if(!s||!s.wp){endKc();return}vm.setGun(...s.wp);if(kc.sh!==null&&s.shots>kc.sh){vm.shot(s.ads);const g=vm.st;play(g.supp?'supp':g.snd,.6,null,6,slow<1?.6:1,.2)}kc.sh=s.shots;
@@ -365,7 +363,7 @@ function endKc(){const f=kc.final;kc=null;hud.killcam(null);hud.scope(0);if(f)hu
 
 // ================= main step =================
 function step(dt){time+=dt;
-  if(G.phase==='count'){const i=['w1','w2','s1','s2','s3'].findIndex(k=>took(k));let n=i;if(took('sUp'))n=(profile.cur+4)%5;if(took('sDown'))n=(profile.cur+1)%5;if(n>=0&&n!==profile.cur){profile.cur=n;saveProfile();dress(me);play('ui',.4)}hud.classes(G.cd>.4,profile.cur);G.cd-=dt;hud.count(G.cd,G);if(G.cd<=0){G.phase='play';hud.count(0,G);if(G.tip)hud.note('Land one trick shot',inp.pad?'D-pad up saves your spot, down takes you back':'3 saves your spot, 4 takes you back')}}
+  if(G.phase==='count'){const i=['w1','w2','s1','s2','s3'].findIndex(k=>took(k));let n=i;if(took('sUp'))n=(profile.cur+4)%5;if(took('sDown'))n=(profile.cur+1)%5;if(n>=0&&n!==profile.cur){profile.cur=n;saveProfile();dress(me);play('ui',.4)}hud.classes(G.cd>.4,profile.cur);G.cd-=dt;hud.count(G.cd,G);if(G.cd<=0){G.phase='play';hud.count(0,G);}}
   if(G.phase==='play'){G.t-=dt;if(G.mode==='hp'){G.hpT-=dt;if(G.hpT<=0){G.hp++;G.hpT=60;placeZone();hud.note('Hardpoint moved','');for(const a of actors)if(a.ai)a.ai.goalT=0}const n=[0,0];for(const a of actors)if(inZone(a))n[a.team]++;G.own=n[0]&&n[1]?2:n[0]?0:n[1]?1:-1;if(G.own===0||G.own===1){G.acc+=dt;if(G.acc>=1){G.acc-=1;G.score[G.own]++;for(const a of actors)if(a.team===G.own&&inZone(a)){a.sc+=5;if(a.isMe){a.zt=(a.zt||0)+1;if(a.zt%5===0)addScore(a,50,'Holding point')}}}}zoneFx()}modeTick(dt);dropTick();callouts();checkEnd()}
   const act=G.phase==='play';
   for(const a of actors){if(a.alive){if(a.isMe){if(act)player(dt);else{if(G.phase==='count'){inp.mx=inp.mz=0;const s=.022*D*(.55+cfg.sens*.28);a.yaw-=inp.dx*s;a.pitch=clamp(a.pitch-inp.dy*s,-1.4,1.4);inp.dx=inp.dy=0;if(a.raise<1){a.raise=Math.min(1,a.raise+dt/(handle(a.w,1)+FIRST));if(a.raise>=1){a.w.seen=true;a.first=false}}}}}else if(act)bot(a,dt);if(!a.isMe&&time-a.lastHit>5&&a.hp<100)a.hp=Math.min(100,a.hp+dt*60)}
@@ -374,7 +372,7 @@ function step(dt){time+=dt;
   if(act){histT-=dt;if(histT<=0){histT=1/30;record()}}
   if(G.phase==='end'){G.endT+=dt;if(G.endT>3.2&&!G.fk){G.fk=1;hud.endHide();if(G.last&&hist.length>40&&time-G.last.t<9)startKc(G.last.k,G.last.v,G.last.t,true);else hud.board(G,actors,me,true)}}
 }
-function callouts(){const m=G.mode,l=MODES[m].lim;if(m==='trick')return;let a,b;if(m==='ffa'){a=me.k;b=Math.max(...actors.map(x=>x===me?0:x.k))}else[a,b]=G.score;const L=a>b?1:a<b?-1:0;if(L&&L!==G.lead){if(G.lead!==undefined||a+b>1){hud.note(L>0?(m==='ffa'?'You have taken the lead':'We have taken the lead'):m==='ffa'?'You have lost the lead':'We have lost the lead','');play('streak',.3,null,6,L>0?1.2:.7)}G.lead=L}
+function callouts(){const m=G.mode,l=MODES[m].lim;let a,b;if(m==='ffa'){a=me.k;b=Math.max(...actors.map(x=>x===me?0:x.k))}else[a,b]=G.score;const L=a>b?1:a<b?-1:0;if(L&&L!==G.lead){if(G.lead!==undefined||a+b>1){hud.note(L>0?(m==='ffa'?'You have taken the lead':'We have taken the lead'):m==='ffa'?'You have lost the lead':'We have lost the lead','');play('streak',.3,null,6,L>0?1.2:.7)}G.lead=L}
   const near=m==='hp'||m==='dom'?20:m==='kc'?8:m==='ffa'?3:8;if(!G.close&&Math.max(a,b)>=l-near){G.close=1;hud.note(a>=b?'Almost there':'They are close to winning',`${l-Math.max(a,b)} to go`)}
   if(G.t<60&&!G.m1){G.m1=1;hud.note('One minute left','')}if(G.t<10&&Math.ceil(G.t)!==G.tk){G.tk=Math.ceil(G.t);play('ui',.6,null,6,1.4)}}
 function views(dt){const S=kc&&kc.S;const cp=cam.position;for(const a of actors){const v=a.view;if(!v)continue;const s=S?S[a.id]:null;
@@ -402,10 +400,10 @@ async function loadMap(id,prog){if(loadedId===id)return;const def=MAPS.find(m=>m
 const tick=()=>new Promise(r=>setTimeout(r));
 function clearMatch(){for(const a of actors)if(a.view)a.view.dispose();actors=[];me=null;for(const n of nades)scene.remove(n.m);nades=[];for(const o of objs)if(o.m)scene.remove(o.m);objs=[];for(const t of tagsL)scene.remove(t.m);tagsL=[];for(const d of drops)scene.remove(d.m);drops=[];if(ST)ST.remote=null;hud.remote(null);hud.use(null);if(G&&G.flags)for(const f of G.flags)scene.remove(f.m);hist=[];kc=null;if(zoneM){scene.remove(zoneM);zoneM=null}if(fx)fx.clear();G=null}
 export async function startMatch(o){initAudio(cfg.vol/100);ui.loading(MAPS.find(m=>m.id===o.map),MODES[o.mode]);inp.active=false;await tick();clearMatch();await loadMap(o.map,p=>ui.progress(p));clearMatch();
-  const sz={Small:4,Medium:5,Large:6}[W.def.size];G={mode:o.mode,diff:o.diff,score:[0,0],t:MODES[o.mode].time,phase:'count',cd:6.4,euav:0,hp:0,hpT:60,acc:0,own:-1,uav:0,vsat:0,opts:o};time=10;const nm=NAMES.slice().sort(()=>R()-.5);const tot=o.mode==='ffa'?sz*2-1:o.mode==='trick'?8:sz*2;
-  for(let i=0;i<tot;i++){const t=o.mode==='ffa'?-1:o.mode==='trick'?(i?1:0):i<sz?0:1;const a=new Actor(i?nm[i]:'You',t,i===0);a.id=i;actors.push(a);if(i===0)me=a}
-  for(const a of actors){const fr=!a.enemy(me)||a.isMe;a.view=new SoldierView(scene,fr?0xb4c6c8:0xa8705c);a.view.li=null}
-  if(o.mode==='dom')placeFlags();for(const a of actors)spawn(a);placeZone();me.ready=[];sprTog=adsTog=false;hud.start(G,MODES[o.mode],me,actors);ui.play();inp.active=true;clearHits();if(!inp.pad)lock();state.paused=false;if(o.mode==='trick')G.tip=1}
+  const sz={Small:4,Medium:5,Large:6}[W.def.size];G={mode:o.mode,diff:o.diff,score:[0,0],t:MODES[o.mode].time,phase:'count',cd:6.4,euav:0,hp:0,hpT:60,acc:0,own:-1,uav:0,vsat:0,opts:o};time=10;const nm=NAMES.slice().sort(()=>R()-.5);const tot=o.mode==='ffa'?sz*2-1:sz*2;
+  for(let i=0;i<tot;i++){const t=o.mode==='ffa'?-1:i<sz?0:1;const a=new Actor(i?nm[i]:'You',t,i===0);a.id=i;actors.push(a);if(i===0)me=a}
+  for(const a of actors){const fr=!a.enemy(me)||a.isMe;a.view=new SoldierView(scene,fr?0:1);a.view.li=null}
+  if(o.mode==='dom')placeFlags();for(const a of actors)spawn(a);placeZone();me.ready=[];sprTog=adsTog=false;hud.start(G,MODES[o.mode],me,actors);ui.play();inp.active=true;clearHits();if(!inp.pad)lock();state.paused=false;}
 export function pause(auto){if(!G||G.phase==='end'||!me)return;if(state.paused&&auto)return;state.paused=!state.paused;if(auto)state.paused=true;ui.pause(state.paused);inp.active=!state.paused;for(const k in inp.keys)inp.keys[k]=false;clearHits();if(state.paused)unlock();else if(!inp.pad)lock()}
 export function quit(){clearMatch();state.paused=false;inp.active=false;unlock();hud.off();ui.menu()}
 export const rematch=()=>startMatch(G.opts);
@@ -422,17 +420,20 @@ export function frame(now,force){const dt0=force??Math.min(.1,(now-last)/1000);l
   if(G&&me&&!state.paused){const n=Math.ceil(dt/.0125);for(let i=0;i<n;i++)if(G&&me)step(dt/n);if(!G||!me)return;camera(dt);cam.updateMatrixWorld();underCross(dt);views(dt);fx.update(dt,W);hud.update(dt,{G,me,actors,W,cam,kc,time,STREAKS,inZone,tagsL,nades});const e=new THREE.Euler().setFromQuaternion(cam.quaternion,'YXZ');listener(cam.position.x,cam.position.y,cam.position.z,e.y);flashL.t-=dt;if(flashL.t<0)flashL.intensity=0}
   else if(!G){menuT+=dt;const b=W.def,r=(W.x1-W.x0)*.47,a=menuT*.045+.9;cam.position.set(Math.cos(a)*r,12+Math.sin(menuT*.11)*2,Math.sin(a)*r*.8);cam.lookAt(0,1.8,0);cam.fov=48;cam.updateProjectionMatrix();fx.update(dt,W)}
   if(sky)sky.position.copy(cam.position);const sea=W.extra&&W.extra.children[0].userData.sea;if(sea){sea.offset.x+=dt*.006;sea.offset.y+=dt*.004}
+  if(G&&!state.paused&&!th.snow&&cfg.q!=='low'&&R()<dt*14){const c=cam.position,a=R()*6.28,d=1.5+R()*7;fx.add(c.x+Math.sin(a)*d,c.y-1+R()*2.4,c.z+Math.cos(a)*d,(R()-.5)*.12,(R()-.4)*.06,(R()-.5)*.12,.012,.016,3.5,1,.95,.84,th.night?.18:.34,0,0,.1)}
   if(th.snow&&!state.paused)for(let i=0;i<4;i++){const c=cam.position;fx.add(c.x+(R()-.5)*24,c.y+3+R()*3,c.z+(R()-.5)*24,2.5+R(),-2-R(),1,.035,.035,1.9,1,1,1,.8,0,0,0)}
   fc++;ren.shadowMap.needsUpdate=cfg.q!=='low'||fc%2===0;ren.shadowMap.autoUpdate=false;
-  ren.autoClear=true;if(!G&&ui.dark){if(ui.busy())ui.thumb(ren,vm);ren.setClearColor(0x15181b,1);ren.clear()}else ren.render(scene,cam);
+  let fin=false;ren.autoClear=true;if(!G&&ui.dark){if(ui.busy())ui.thumb(ren,vm);ren.setClearColor(0x15181b,1);ren.clear()}
+  else{fin=post&&post.ok&&cfg.q!=='low'&&!state.noPost;if(fin)post.begin(pr<.75?0:cfg.q==='high'&&pr>.95?4:2);ren.render(scene,cam)}
   const showVm=!(ST&&ST.remote&&ST.remote.cam)&&G&&me&&(me.alive&&!kc||kc)&&!state.paused||G&&state.paused&&me&&me.alive;
   if(showVm&&vm.gun){vm.cam.updateProjectionMatrix();ren.autoClear=false;ren.clearDepth();ren.render(vm.scene,vm.cam)}
+  if(fin){ren.autoClear=true;const v=me&&G;hurtF+=((v&&me.alive&&!kc?clamp(1-me.hp/70,0,1)*.55:0)-hurtF)*Math.min(1,dt*6);post.end({ads:v&&!kc&&me.alive&&!me.w.g.scope?me.ads:0,hurt:hurtF,grade:th.grade});ren.autoClear=false}
   if(ui.previewRect&&!G)ui.preview(ren,vm,dt,th)}
 let running=false;const loop=t=>{if(!running)return;requestAnimationFrame(loop);try{frame(t)}catch(e){console.error(e);window.__err=e.stack}};
 export async function boot(){
   ren=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.outputColorSpace=THREE.SRGBColorSpace;
   scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(50,1,.05,1800);scene.add(cam);sun=new THREE.DirectionalLight(0xffffff,3);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;scene.add(sun,sun.target);flashL=new THREE.PointLight(0xffb870,0,11,1.7);flashL.t=0;scene.add(flashL);pmrem=new THREE.PMREMGenerator(ren);
-  ui.progress(.02,'Loading soldier');await loadSoldier();calibrate();fx=new FX(scene);vm=new ViewModel();
+  ui.progress(.02,'Loading soldier');await loadSoldier();calibrate();fx=new FX(scene);vm=new ViewModel();try{post=new Post(ren)}catch(e){post=null}
   ST=Streaks({get scene(){return scene},get W(){return W},get actors(){return actors},get me(){return me},get G(){return G},get time(){return time},get objs(){return objs},get STREAKS(){return STREAKS},fx,hud,play,hurt,explode,trace,flash,addScore,useKey,fov:(c,f)=>{c.fov=vert(f);c.updateProjectionMatrix()}});ST.kinds=new Set(['rc','care','guard','storm','strike','dragon','agr','heli','escort','emp','hog','lode','vtol','dogs']);applyQuality();addEventListener('resize',size);setup($('c'),pause);
   const first=load('im_last',{map:'relay'}).map;await loadMap(MAPS.some(m=>m.id===first)?first:'relay',p=>ui.progress(p));ui.menu();if(!window.__manual){running=true;requestAnimationFrame(loop)}}
 Object.assign(state,{draw,dropGun,trickName,noteTrick,botStreak,paused:false,step,spawn,hurt,kill,fire,swap,explode,physics,MV,useStreak,noise,startMatch,loadMap,addScore,trace,setMe:f=>f(me),depthOf,assist,time:()=>time,kcOn:()=>!!kc,startKc});

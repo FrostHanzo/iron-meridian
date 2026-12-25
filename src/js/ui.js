@@ -110,7 +110,7 @@ function move(dx,dy){const L=items();if(!L.length)return;const c=document.active
   if(b){b.focus({preventScroll:true});b.scrollIntoView({block:'nearest'});play('ui',.12)}}
 export const ui={
   previewRect:null,dark:false,thumb,busy:()=>thumbQ.length,
-  menu(){pick=null;show('menu');document.body.className='menu';render(false);size();if(inp.pad)setTimeout(()=>{const e=$('go');e&&e.focus()},30)},
+  menu(){pick=null;if(!game.MODES[sel.mode])sel.mode='tdm';show('menu');document.body.className='menu';render(false);size();if(inp.pad)setTimeout(()=>{const e=$('go');e&&e.focus()},30)},
   loading(m,mo){show('loading');document.body.className='';ui.previewRect=null;$('lname').textContent=m.name;$('lblurb').textContent=m.blurb;$('lmode').textContent=mo.n;$('lplan').replaceChildren();if(thumbs[m.id]){const c=document.createElement('canvas');c.width=thumbs[m.id].width;c.height=thumbs[m.id].height;c.getContext('2d').drawImage(thumbs[m.id],0,0);$('lplan').append(c)}ui.progress(0)},
   progress(p,t){$('lbar').style.width=(p*100).toFixed(1)+'%';if(t)$('lblurb').textContent=t},
   play(){show('hud');document.body.className='play'},
@@ -164,9 +164,9 @@ export const hud={dip:0,shake:0,stun:0,mantle:0,breath:1,
   off(){show('menu')},
   count(t,G){const c=$('count');if(t>0){c.hidden=false;c.innerHTML=`<small>${esc(game.MODES[G.mode].n)}</small><b>${Math.ceil(t)}</b>`}else c.hidden=true},
   weapon(a){$('wn').textContent=a.w.g.name;hud.ammo(a)},
-  ammo(a){const w=a.w,l=w.ammo<=w.g.mag*.28;$('mag').textContent=w.ammo;$('mag').className=l?'lo':'';$('res').textContent=w.res;$('eq').innerHTML=(a.leth?`<span class="${a.ln?'':'no'}">${LETH[a.leth].name}${a.ln>1?' ×'+a.ln:''}</span>`:'')+(a.tac?`<span class="${a.tn?'':'no'}">${TACT[a.tac].name}${a.tn>1?' ×'+a.tn:''}</span>`:'');$('hint').textContent=w.ammo===0&&w.res===0?'No ammo':l&&w.res&&!a.rel&&w.g.mag>1?'Reload  '+(inp.pad?glyph('reload'):'R'):''},
+  ammo(a){const w=a.w,l=w.ammo<=w.g.mag*.28;$('mag').textContent=w.ammo;$('mag').className=l?'lo':'';$('res').textContent=w.res;const eq=(k,n)=>k?`<b class="${n?'':'no'}">${icon(k)}${n>1?`<small>${n}</small>`:''}</b>`:'';$('eq').innerHTML=eq(a.leth,a.ln)+eq(a.tac,a.tn);$('clip').style.width=Math.min(100,w.ammo/w.g.mag*100)+'%';$('clip').className=l?'lo':'';$('hint').textContent=w.ammo===0&&w.res===0?'No ammo':l&&w.res&&!a.rel&&w.g.mag>1?'Reload  '+(inp.pad?glyph('reload'):'R'):''},
   spawn(a){$('deadb').hidden=true;hud.weapon(a);hud.breath=1;hud.stun=0;hud.shake=0;hud.dip=0},
-  streaks(a,S){const own=new Set(S.map(s=>s.id)),cur=a.ready[Math.min(a.sel||0,a.ready.length-1)],all=[...S,...[...new Set(a.ready)].filter(r=>!own.has(r)).map(r=>({id:r,...SK[r]}))];$('streaks').innerHTML=all.map((s,i)=>{const n=a.ready.filter(r=>r===s.id).length,k=Math.min(1,a.run/s.c);return`<div class="${n?'rdy':''} ${n&&inp.pad&&cur===s.id?'cur':''}"><i style="height:${(n?1:k)*100}%"></i><kbd>${inp.pad?(n&&cur===s.id?'→':''):i<S.length?i+3:i===S.length?6:''}</kbd><span>${s.n}${n>1?' ×'+n:''}</span></div>`}).reverse().join('')},
+  streaks(a,S){const own=new Set(S.map(s=>s.id)),cur=a.ready[Math.min(a.sel||0,a.ready.length-1)],all=[...S,...[...new Set(a.ready)].filter(r=>!own.has(r)).map(r=>({id:r,...SK[r]}))];$('streaks').innerHTML=all.map((s,i)=>{const n=a.ready.filter(r=>r===s.id).length,k=Math.min(1,a.run/s.c),c=n&&(!inp.pad||cur===s.id);return`<div class="${n?'rdy':''} ${n&&inp.pad&&cur===s.id?'cur':''}">${c?`<span>${s.n}${n>1?' ×'+n:''}</span>`:''}<kbd>${inp.pad?(n&&cur===s.id?'▶':''):i<S.length?i+3:i===S.length?6:''}</kbd><b class="hx"><i style="height:${(n?1:k)*100}%"></i>${icon(s.id)}</b></div>`}).reverse().join('')},
   hit(head,dead){const h=$('hm');h.className=dead?'k':head?'h':'';hmT=dead?.34:.16;h.style.opacity=1;play('hit',dead?.6:.5,null,6,head?1.25:1)},
   hurt(p,b){if(!p)return;arcs.push({p:p.clone(),t:1.6,e:el($('arcs'),'arc')});if(arcs.length>6)arcs.shift().e.remove()},
   score(n,why){popSum=(popT>0?popSum:0)+n;popT=1.8;const e=el($('plist'),'pl2',`${esc(why)} <b>+${n}</b>`);setTimeout(()=>e.remove(),1700);while($('plist').children.length>4)$('plist').firstChild.remove();$('pops').textContent='+'+popSum;$('pops').classList.remove('b');void $('pops').offsetWidth;$('pops').classList.add('b')},
@@ -176,7 +176,7 @@ export const hud={dip:0,shake:0,stun:0,mantle:0,breath:1,
   feed(a,b,w,head,me){const c=x=>x.isMe?'me':x.enemy(me)?'en':'fr';const e=el($('feed'),'fd',`${a&&a!==b?`<b class="${c(a)}">${esc(a.name)}</b>`:''}<i>${esc(w)}${head}</i><b class="${c(b)}">${esc(b.name)}</b>`);while($('feed').children.length>5)$('feed').firstChild.remove();setTimeout(()=>e.classList.add('out'),5200);setTimeout(()=>e.remove(),5700)},
   dead(k,o,b){$('deadb').hidden=false;$('deadb').innerHTML=k?`<small>Killed by</small><b>${esc(k.name)}</b><span>${esc(game.killName(o.gun))+(o.wall?', through cover':'')} · ${Math.max(0,Math.round(k.hp))} health left</span><em id="rs"></em>`:`<b>You went down</b><em id="rs"></em>`;hud.scope(0)},
   respawn(a){const e=$('rs');if(e)e.textContent=inp.pad?`Press ${glyph('jump')} or ${glyph('reload')} to respawn`:'Press Space or F to respawn'},
-  killcam(k,f){$('kcb').hidden=!k;document.body.classList.toggle('kc',!!k);if(k){$('kcb').innerHTML=`<b>${f?'Final killcam':'Killcam'}</b><span>${esc(k.name)}</span>`;$('deadb').hidden=true;$('end').hidden=true}},
+  killcam(k,f,tr){$('kcb').hidden=!k;document.body.classList.toggle('kc',!!k);if(k){$('kcb').innerHTML=`<b>${f?'Final killcam':'Killcam'}</b><span>${esc(k.name)}${tr?' · '+esc(tr):''}</span>`;$('deadb').hidden=true;$('end').hidden=true}},
   remote(r){RM=r;document.body.classList.toggle('rm',!!r);const e=$('remo');e.hidden=!r;if(!r){$('mks').replaceChildren();return}e.className=r.kind;$('rmn').textContent=r.name;$('rmh').textContent=HINT[r.hint]();$('rmc').hidden=r.kind!=='map'},
   use(t){const e=$('use');if(hud.ut===t)return;hud.ut=t;e.hidden=!t;e.textContent=t||''},
   emp(foe){hud.stun=Math.max(hud.stun,foe?1.1:.7)},
@@ -193,7 +193,7 @@ export const hud={dip:0,shake:0,stun:0,mantle:0,breath:1,
   update(dt,s){const{G,me,actors,W,cam,kc,time}=s;const dead=!me.alive;const w=innerWidth,h=innerHeight;
     if(RM)hud.drawRemote(s,w,h);document.body.classList.toggle('emp',G.empUs>time);
     // timer, score
-    const t=Math.max(0,Math.ceil(G.t));$('time').textContent=`${t/60|0}:${String(t%60).padStart(2,'0')}`;let a,b;if(G.mode==='ffa'){a=me.k;b=Math.max(...actors.filter(x=>x!==me).map(x=>x.k))}else[a,b]=G.score;$('sa').textContent=a;$('sb').textContent=b;const L=game.MODES[G.mode].lim;$('ba').style.width=Math.min(100,a/L*100)+'%';$('bb').style.width=Math.min(100,b/L*100)+'%';
+    const t=Math.max(0,Math.ceil(G.t));$('time').textContent=`${t/60|0}:${String(t%60).padStart(2,'0')}`;let a,b;if(G.mode==='ffa'){a=me.k;b=Math.max(...actors.filter(x=>x!==me).map(x=>x.k))}else[a,b]=G.score;$('sa').textContent=a;$('sb').textContent=b;{const q=a>b?'Winning':a<b?'Losing':'Tied';if(hud.st!==q){hud.st=q;$('stt').textContent=q;$('stt').className=q[0]}}const L=game.MODES[G.mode].lim;$('ba').style.width=Math.min(100,a/L*100)+'%';$('bb').style.width=Math.min(100,b/L*100)+'%';
     if(!dead)hud.ammoT=(hud.ammoT||0)+dt;if(hud.ammoT>.25){hud.ammoT=0;hud.ammo(me)}
     // crosshair
     const g=me.w.g,x=$('xh'),mv=Math.min(1,Math.hypot(me.vel.x,me.vel.z)/4.5)*.5+(me.grounded?0:.7);const con=g.pellets?g.hip[0]:(g.hip[0]*[1,.85,.75][me.stance]+(g.hip[1]-g.hip[0])*(mv+me.spread));const px=Math.tan(con*.5*Math.PI/180)/Math.tan(cam.fov*Math.PI/360)*h/2;const op=dead||kc||RM||me.drop>0||me.sprinting||me.nadeKind||me.mantle||me.melee?0:Math.max(0,1-me.ads*1.7);x.style.opacity=op;x.style.setProperty('--g',Math.max(3,px).toFixed(1)+'px');

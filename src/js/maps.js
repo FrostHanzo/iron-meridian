@@ -134,7 +134,7 @@ export const MAPS=[
   ends(m,-35.6,[-19,-10,-4,3,9,17]);ends(m,-8.5,[-19]);m.zone(0,0);m.zone(0,-1,4,3.6);m.zone(-15,-14);m.zone(15,14)}},
 
 {id:'neon',name:'Neon Plaza',size:'Medium',blurb:'A pleasure district at night. Club balconies, glowing storefronts and a long promenade through the middle.',
- theme:{sky:[0x05070f,0x1c2338],sun:0xa8bcff,si:1.5,dir:[-.4,.8,.45],env:1.5,fog:[0x1a2238,40,260],back:'citynight',night:1,exp:1.55},bounds:[-32,-22,32,22],
+ theme:{sky:[0x0a1022,0x3a4a78],sun:0xa8bcff,si:3.0,dir:[-.4,.8,.45],env:4.2,fog:[0x2c3860,26,220],back:'citynight',night:1,exp:1.5,grade:{sat:1.02,con:.2,lo:[.92,.98,1.14],hi:[1.04,.99,.96]}},bounds:[-32,-22,32,22],
  build(m){const hot=0xff4a86,cy=0x4ad8ff,am=0xffb45a;m.ground('tile',0x9a9ea8);m.perimeter('metal',4.6,0x7a8088);m.patch(-6,-22,6,22,'marble',0xb8b8c0);
   m.house({x0:-8,z0:-6,x1:8,z1:6,f:2,mat:'metal',c:0x8a909c,trim:0x2a2e38,fm:'marble',ft:0x9a9aa8,in:0x6a6a7a,st:[-3.4,-4.95,'+x'],n:'o-5.6',s:'o5.6 W0',w:'o1.6 ',e:'o-1.4 w3.8',n1:'W4',s1:'d-4 W3',w1:'W0',e1:'W1',lc:0xff7ab0,li:2.2});m.B(-3,0,.2,3,1.1,1.6,'plain',0x20242e);m.V(-3,1.1,.15,3,1.16,1.65,'emit',0x3aa8d8);m.B(3.6,FY,-.6,5.4,FY+.95,1,'plain',0x3a2a4a,1);m.slab(-6.6,6,-1.4,8.2,3.2,.18,'metal',0x8a909c);m.railing(-6.6,8.2,-1.4,8.2,3.2);m.railing(-6.6,6,-6.6,8.2,3.2);m.railing(-1.4,6,-1.4,8.2,3.2);
   m.sign('CLUB MIRAGE',0,5.7,6.1,0,8,1.2,{fg:hot,glow:3});m.sign('CLUB MIRAGE',0,5.7,-6.1,Math.PI,8,1.2,{fg:hot,glow:3});
@@ -146,7 +146,7 @@ export const MAPS=[
   m.sym(()=>{m.pole(-28.5,1.6,4.8,0xffd0a0,2.6);m.pole(-9.6,-19.6,4.8,0xd8e4ff,2.4);m.lamp(-17.5,3.9,-8.7,0xbfe4ff,2.4,false);m.lamp(-31.4,3.4,-10,0x9ab8ff,2,false);m.lamp(-31.4,3.4,8,0xffb0d0,2,false);m.lamp(-3.4,4.2,-21.4,0xffd0a0,2.4,false)});ends(m,-30,[-18,-10,-2,2,8,17]);m.spawn(-4,-19.6,Math.PI);m.spawn(4,19.6,0);m.zone(0,-3);m.zone(0,-15.6);m.zone(0,15.6);m.zone(-22,-12.6)}},
 
 {id:'whiteout',name:'Whiteout',size:'Medium',blurb:'Arctic drill camp in a squall. Warm huts, frozen fuel tanks and a generator hall in the centre lane.',
- theme:{sky:[0x7f97aa,0xd3dde4],sun:0xf2f4ff,si:2.1,dir:[.6,.5,-.35],env:1,fog:[0xcdd8e0,22,150],back:'snow',snow:1},bounds:[-33,-22,33,22],
+ theme:{sky:[0x7f97aa,0xd3dde4],sun:0xf2f4ff,si:2.1,dir:[.6,.5,-.35],env:1,fog:[0xcdd8e0,22,150],back:'snow',snow:1,grade:{sat:.86,con:.3,lo:[.88,.99,1.12],hi:[1,1,.99]}},bounds:[-33,-22,33,22],
  build(m){m.ground('snow');m.perimeter('metal',4,0xb8c4cc);
   m.house({x0:-10,z0:-5.5,x1:10,z1:5.5,mat:'metal',c:0xb0563a,trim:0xe0e4e4,fm:'steel',imat:'metal',f:2,st:[-3.4,4.4,'+x'],n:'o-6 w1',s:'o6 w-3',w:'d-3 w2',e:'d3 w-2',n1:'W4 W-5',s1:'d-6',w1:'W0',e1:'W0',lc:0xffc080,li:1.8});m.B(-2.4,0,-2.6,2.4,1.9,-.6,'paint',0x4a6a5a);m.B(-7.6,0,1.4,-6.2,1.1,3.6,'paint',0xc8a43a);m.B(4,FY,-3.6,6,FY+1,-2.2,'wood',0xa88a68,1);
   m.slab(-8.6,5.5,-3.4,7.4,3.2,.18,'metal',0x9aa4aa);m.railing(-8.6,7.4,-3.4,7.4,3.2);m.railing(-8.6,5.5,-8.6,7.4,3.2);m.railing(-3.4,5.5,-3.4,7.4,3.2);

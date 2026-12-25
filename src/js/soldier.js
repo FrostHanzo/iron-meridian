@@ -6,6 +6,10 @@ import {buildGun,GUNS} from './guns.js';
 const V=()=>new THREE.Vector3(),Q=()=>new THREE.Quaternion();
 const t1=V(),t2=V(),t3=V(),t4=V(),t5=V(),t6=V(),q1=Q(),q2=Q(),q3=Q(),UP=new THREE.Vector3(0,1,0),mm=new THREE.Matrix4();
 let gltf;
+// desaturate the kit and re-dye it: team 0 field tan and olive, team 1 charcoal with a rust cast, arms dark
+const DYE=[[[.27,.245,.17],[.055,.06,.042]],[[.135,.118,.108],[.026,.024,.027]],[[.095,.09,.066],[.022,.022,.021]]];
+function dye(m,k){const u={kA:{value:new THREE.Color(...DYE[k][0])},kB:{value:new THREE.Color(...DYE[k][1])},rimC:{value:new THREE.Color(k===1?.10:.07,k===1?.07:.085,k===1?.06:.09)}};m.color.set(0xffffff);m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);const F='uniform vec3 kA,kB,rimC;vec3 dyeIt(vec3 c){float l=dot(c,vec3(.3,.59,.11));return mix(kB,kA,smoothstep(.015,.42,l))*(.72+l*.8);}\n';
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+F).replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb=dyeIt(diffuseColor.rgb);').replace('#include <emissivemap_fragment>','totalEmissiveRadiance*=diffuseColor.rgb;').replace('#include <opaque_fragment>','{float f=1.-clamp(dot(normalize(normal),normalize(vViewPosition)),0.,1.);outgoingLight+=rimC*pow(f,3.)*(totalEmissiveRadiance*6.+.12);}\n#include <opaque_fragment>')};m.customProgramCacheKey=()=>'dye'}
 export async function loadSoldier(){const t=atob((await import('./soldier-data.js')).default),u=new Uint8Array(t.length);for(let i=0;i<u.length;i++)u[i]=t.charCodeAt(i);
   // plain <img> decoding: the bitmap path fetches blob: URLs, which a strict page policy blocks
   const keep=window.createImageBitmap;window.createImageBitmap=undefined;try{const L=new GLTFLoader();const p=new Promise((s,e)=>L.parse(u.buffer,'',s,e));gltf=await p}finally{window.createImageBitmap=keep}return gltf}
@@ -38,7 +42,7 @@ const lods={};export const lodGun=(id,atts,camo)=>{const k=id+(atts||[]).join()+
 export class SoldierView{
   constructor(scene,tint,shared){
     this.root=clone(gltf.scene);this.B=bones(this.root);this.group=new THREE.Group();this.group.add(this.root);scene.add(this.group);
-    this.mats=[];this.root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;const m=o.material.clone();m.metalness=.05;m.roughness=.82;if(m.map){m.map.anisotropy=4;m.color.set(tint);m.emissive=new THREE.Color(0);m.emissiveMap=m.map}else{m.color.set(0x151a1c);m.roughness=.2;m.metalness=.6}o.material=m;this.mats.push(m)}});
+    this.mats=[];this.root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;const m=o.material.clone();m.metalness=.05;m.roughness=.82;if(m.map){m.map.anisotropy=8;dye(m,tint);m.emissive=new THREE.Color(0);m.emissiveMap=m.map}else{m.color.set(0x151a1c);m.roughness=.2;m.metalness=.6}o.material=m;this.mats.push(m)}});
     for(const k in this.B)this.B[k].userData.r=this.B[k].quaternion.clone();this.hipR=this.B.Hips.position.clone();
     this.mix=new THREE.AnimationMixer(this.root);const A=n=>{const a=this.mix.clipAction(gltf.animations.find(c=>c.name===n));a.play();a.setEffectiveWeight(0);return a};this.idle=A('Idle');this.walk=A('Walk');this.run=A('Run');this.idle.setEffectiveWeight(1);
     this.by=0;this.sm=0;this.cr=0;this.pr=0;this.rag=null;this.hold=new THREE.Group();scene.add(this.hold);this.wep='';this.light=0;this.kick=0;this.spr=0;this.flash=new THREE.Vector3();this.scene=scene;
@@ -110,7 +114,7 @@ export class Arms{
   constructor(parent,tint=0xffffff){this.root=clone(gltf.scene);this.B=bones(this.root);this.g=new THREE.Group();this.g.add(this.root);this.root.rotation.y=FACE;parent.add(this.g);this.mats=[];
     const keep=/^(Left|Right)(Arm|ForeArm|Hand)/;this.root.traverse(o=>{if(!o.isSkinnedMesh)return;o.frustumCulled=false;const sk=o.skeleton.bones.map(b=>keep.test(b.name.replace('mixamorig','').replace(':',''))),J=o.geometry.attributes.skinIndex,Wt=o.geometry.attributes.skinWeight,ix=o.geometry.index,out=[];
       const w=i=>{let s=0;for(let k=0;k<4;k++){const f=['getX','getY','getZ','getW'][k];if(sk[J[f](i)])s+=Wt[f](i)}return s};for(let i=0;i<ix.count;i+=3){const a=ix.getX(i),b=ix.getX(i+1),c=ix.getX(i+2);if(w(a)>.985&&w(b)>.985&&w(c)>.985)out.push(a,b,c)}
-      const g=o.geometry.clone();g.setIndex(out);o.geometry=g;const m=o.material.clone();m.metalness=.03;m.roughness=.86;m.color.set(tint);m.emissive=new THREE.Color(0);m.emissiveMap=m.map;o.material=m;this.mats.push(m)});
+      const g=o.geometry.clone();g.setIndex(out);o.geometry=g;const m=o.material.clone();m.metalness=.03;m.roughness=.86;dye(m,2);m.emissive=new THREE.Color(0);m.emissiveMap=m.map;o.material=m;this.mats.push(m)});
     for(const k in this.B)this.B[k].userData.r=this.B[k].quaternion.clone();this.g.updateMatrixWorld(true);this.pr=this.B.RightArm.position.clone();this.pl=this.B.LeftArm.position.clone()}
   pose(gun,cam,o={}){const B=this.B,U=gun.userData;for(const n of['LeftArm','LeftForeArm','LeftHand','RightArm','RightForeArm','RightHand'])B[n].quaternion.copy(B[n].userData.r);this.g.updateMatrixWorld(true);
     let lo=null;if(o.left)lo={p:gun.localToWorld(new THREE.Vector3(...o.left)),k:o.lk??1};const h=hands(gun,U,B,.95,lo);if(o.leftWorld){h.lT.lerp(o.leftWorld,o.lwk);}

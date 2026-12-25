@@ -23,7 +23,7 @@ const recipes={
     return[...mixc([150+n*30,143+n*30,132+n*28],[118+q*42+n*34,62+q*22+n*24,48+q*16+n*20],m),m*.6+n*.25,.9]}},
   sand(){const a=fbm(71,4,6),b=fbm(80,64,2),c=fbm(90,24,3);return(u,v)=>{const n=a(u,v),g=b(u,v),s=ss(.7,.78,c(u,v));const k=.78+n*.32+g*.12;return[186*k-s*30,158*k-s*26,120*k-s*14,n*.4+g*.28+s*.35,.96]}},
   asphalt(){const a=fbm(101,5,5),b=fbm(110,128,2),c=fbm(120,6,5);return(u,v)=>{const n=a(u,v),g=b(u,v);const cr=Math.abs(c(u,v)-.5)<.006?1:0;const k=66+n*34+g*30-cr*38;return[k,k*.99,k*.97,g*.5+n*.15-cr*.6,.9-n*.1]}},
-  paint(){const a=fbm(131,6,5),b=fbm(140,30,3),c=fbm(150,8,5);return(u,v)=>{const n=a(u,v),g=b(u,v),r=ss(.67,.72,c(u,v));const dr=ss(.5,.9,b(u*3,v*.12));const k=212+n*32-dr*26;return[...mixc([k,k,k],[120+g*50,68+g*30,38+g*16],r),n*.1-r*.25+g*.08,.42+r*.45+g*.14]}},
+  paint(){const a=fbm(131,6,5),b=fbm(140,30,3),c=fbm(150,8,5),e=fbm(155,40,3),st=fbm(158,26,3);return(u,v)=>{const n=a(u,v),g=b(u,v),k0=c(u,v)*.72+e(u,v)*.28,r=ss(.70,.735,k0),h=ss(.63,.71,k0)*(1-r);const run=ss(.60,.86,st(u*1.6,v*.07))*.5,sc=ss(.745,.77,e(u*2.3,v*.22));const k=208+n*34-run*34-h*30;let m=mixc([k,k*.995,k*.985],[92+g*46,62+g*30,44+g*18],r*.92);m=mixc(m,[176,172,166],sc*.3*(1-r));return[...m,n*.1-r*.3+g*.08-sc*.08,.46+r*.42+g*.14+h*.2]}},
   metal(){const a=fbm(161,5,5),b=fbm(170,64,2);return(u,v)=>{const n=a(u,v),g=b(u,v);const px=(u*2)%1,py=(v*2)%1,j=Math.min(px,1-px,py,1-py)<.006?1:0;const rv=Math.hypot(Math.min(px,1-px)-.04,Math.min(py,1-py)-.04)<.008?1:0;const k=150+n*46+g*12-j*60;return[k,k*1.0,k*1.01,n*.12-j*.5+rv*.6,.5+n*.22]}},
   wood(){const a=fbm(181,4,4),b=noise(190,64),r=rand(8),t=Array.from({length:16},()=>r());return(u,v)=>{const P=6,p=Math.floor(v*P),f=(v*P)%1;const g=a(u*1+t[p],v*8),h=b(u*.5+t[p],v*4);const j=Math.min(f,1-f)<.025?1:0;const k=.72+g*.42+h*.12+t[p]*.16-j*.45;return[158*k,116*k,74*k,g*.35+h*.2-j*.8,.8]}},
   deck(){const a=fbm(201,4,4),b=noise(210,64),r=rand(18),t=Array.from({length:16},()=>r());return(u,v)=>{const P=12,p=Math.floor(v*P),f=(v*P)%1;const g=a(u+t[p],v*10),h=b(u*.5+t[p],v*4);const j=Math.min(f,1-f)<.05?1:0;const k=.86+g*.26+h*.08+t[p]*.1;return[...mixc([190*k,142*k,92*k],[38,32,28],j),g*.12-j*.5,.55]}},
@@ -58,7 +58,7 @@ const cache={};
 export function getMat(name){
   if(cache[name])return cache[name];let m;
   if(name==='glass')m=new THREE.MeshStandardMaterial({color:0x9fb4ba,transparent:true,opacity:.28,roughness:.06,metalness:.2,depthWrite:false,side:THREE.DoubleSide});
-  else if(name==='emit')m=new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false});
+  else if(name==='emit'){m=new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false});m.color.setScalar(1.9)}
   else if(name==='water')m=new THREE.MeshStandardMaterial({color:0x0e3a4a,roughness:.12,metalness:.1});
   else if(name==='leaf')m=patchBaked(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,side:THREE.DoubleSide}));
   else if(name==='plain')m=patchBaked(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6}));
