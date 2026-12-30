@@ -14,14 +14,15 @@ function dial(id,on,fail){const g=gen,S=SIG();wsId=id;let up=false,s;try{s=new W
   const t=setTimeout(()=>{if(!up&&g===gen){s.onclose=null;s.close();fail('net')}},12000);
   s.onmessage=e=>{if(g!==gen)return;let m;try{m=JSON.parse(e.data)}catch(_){return}if(m.type==='OPEN'){up=true;retry=0;clearTimeout(t);clearInterval(beat);beat=setInterval(()=>{if(s.readyState===1)s.send('{"type":"HEARTBEAT"}')},5000);on('open')}else if(m.type==='ID-TAKEN'){clearTimeout(t);s.onclose=null;s.close();fail('taken')}else on(m.type,m)};
   s.onclose=()=>{clearTimeout(t);if(g!==gen)return;if(!up)fail('net');else on('closed')}}
-const post=(type,dst,payload)=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify({type,dst,payload}))};
-class Peer{constructor(rid,out){this.rid=rid;this.name='Player';this.open=false;this.gone=false;this.cand=[];const pc=this.pc=new RTCPeerConnection({iceServers:SIG().ice});
+const post=(type,dst,payload)=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify({type,payload,dst}))};
+// the service only passes on messages laid out exactly the way the PeerJS library writes them
+class Peer{constructor(rid,out,cid){this.rid=rid;this.cid=cid||'dc_'+rnd(11).toLowerCase();this.name='Player';this.open=false;this.gone=false;this.cand=[];const pc=this.pc=new RTCPeerConnection({iceServers:SIG().ice});
     // e: ordered messages that must arrive. s: positions, where a late one is worthless.
     this.e=pc.createDataChannel('e',{negotiated:true,id:0});this.s=pc.createDataChannel('s',{negotiated:true,id:1,ordered:false,maxRetransmits:0});this.s.binaryType='arraybuffer';
-    pc.onicecandidate=e=>{if(e.candidate)post('CANDIDATE',rid,{c:e.candidate.toJSON()})};pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed')this.end()};
+    pc.onicecandidate=e=>{if(e.candidate&&e.candidate.candidate)post('CANDIDATE',rid,{candidate:e.candidate.toJSON(),type:'data',connectionId:this.cid})};pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed')this.end()};
     this.e.onopen=()=>{this.open=true;this.onopen&&this.onopen()};this.e.onclose=()=>this.end();this.e.onmessage=e=>{if(this.gone)return;let m;try{m=JSON.parse(e.data)}catch(_){return}try{got(this,m)}catch(x){console.error(x)}};this.s.onmessage=e=>{if(this.gone)return;try{if(typeof e.data==='string')got(this,JSON.parse(e.data));else NET.hooks.bin(this,e.data)}catch(x){console.error(x)}};
-    if(out)(async()=>{await pc.setLocalDescription(await pc.createOffer());post('OFFER',rid,{sdp:pc.localDescription.toJSON()})})().catch(()=>this.end())}
-  async take(type,p){try{if(p.sdp){await this.pc.setRemoteDescription(p.sdp);this.set=1;for(const c of this.cand.splice(0))await this.pc.addIceCandidate(c);if(type==='OFFER'){await this.pc.setLocalDescription(await this.pc.createAnswer());post('ANSWER',this.rid,{sdp:this.pc.localDescription.toJSON()})}}else if(p.c){if(this.set)await this.pc.addIceCandidate(p.c);else this.cand.push(p.c)}}catch(e){console.warn('connect',e.message)}}
+    if(out)(async()=>{await pc.setLocalDescription(await pc.createOffer());post('OFFER',rid,{sdp:pc.localDescription.toJSON(),type:'data',connectionId:this.cid,label:this.cid,reliable:true,serialization:'json'})})().catch(()=>this.end())}
+  async take(type,p){try{if(p.sdp){await this.pc.setRemoteDescription(p.sdp);this.set=1;for(const c of this.cand.splice(0))await this.pc.addIceCandidate(c);if(type==='OFFER'){await this.pc.setLocalDescription(await this.pc.createAnswer());post('ANSWER',this.rid,{sdp:this.pc.localDescription.toJSON(),type:'data',connectionId:this.cid})}}else if(p.candidate){if(this.set)await this.pc.addIceCandidate(p.candidate);else this.cand.push(p.candidate)}}catch(e){console.warn('connect',e.message)}}
   send(m){if(this.open&&!this.gone)try{this.e.send(JSON.stringify(m))}catch(_){}}
   fast(d){if(!this.gone&&this.s.readyState==='open'&&this.s.bufferedAmount<6e4)try{this.s.send(d)}catch(_){}}
   end(){if(this.gone)return;this.gone=true;this.open=false;try{this.pc.close()}catch(_){}lost(this)}}
@@ -40,7 +41,7 @@ function got(p,m){if(NET.host){
 const CANT='Could not reach the online service. If you are playing inside Claude, use the website or the Windows app instead.';
 export function host(name){stop();const g=++gen;NET.name=cleanName(name);NET.on=NET.host=true;tok=rnd(10);let tries=0;const open=()=>{NET.code=rnd(5);dial(PRE+NET.code,on,fail)};
   const fail=w=>{if(g!==gen)return;if(w==='taken'&&NET.st!=='host'&&tries++<4)open();else if(NET.st==='host')again();else{stop();say('off',CANT)}};const again=()=>setTimeout(()=>{if(g===gen)dial(PRE+NET.code,on,fail)},Math.min(15000,1500*++retry));
-  const on=(k,m)=>{if(k==='open'){if(NET.st!=='host')say('host')}else if(k==='closed')again();else if(k==='OFFER'){if(NET.peers.size>14||NET.peers.has(m.src))return;const p=new Peer(m.src);NET.peers.set(m.src,p);setTimeout(()=>{if(!p.ok&&!p.gone)p.end()},25000);p.take(k,m.payload)}else if(k==='CANDIDATE'){const p=NET.peers.get(m.src);if(p)p.take(k,m.payload)}};
+  const on=(k,m)=>{if(k==='open'){if(NET.st!=='host')say('host')}else if(k==='closed')again();else if(k==='OFFER'){if(NET.peers.size>14||NET.peers.has(m.src))return;const p=new Peer(m.src,0,String(m.payload.connectionId).slice(0,40));NET.peers.set(m.src,p);setTimeout(()=>{if(!p.ok&&!p.gone)p.end()},25000);p.take(k,m.payload)}else if(k==='CANDIDATE'){const p=NET.peers.get(m.src);if(p)p.take(k,m.payload)}};
   say('opening');open()}
 export function join(code,name){code=cleanCode(code);if(code.length!==5){say('off','A code is five letters and numbers.');return}stop();const g=++gen;NET.name=cleanName(name);NET.on=NET.cl=true;NET.code=code;tok=rnd(10);const hid=PRE+code;let p=null;
   const fail=()=>{if(g===gen){stop();say('off',CANT)}};say('joining');
