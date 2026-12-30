@@ -4,7 +4,12 @@ Created by Matthew Dornick. © 2026 Matthew Dornick. All rights reserved.
 1. Unzip the whole folder first. Don't open the game from inside the zip.
 2. Double-click index.html. It opens in your web browser (Chrome or Edge work best).
 3. No internet needed to play against bots. Play with a mouse and keyboard, or plug in a controller and press a button.
-   Controls are under Settings and can be changed there.
+   Controls are under Options and can be changed there.
+4. Esc opens the match menu. The match keeps going while it is open, so get behind something first.
+5. Scorestreaks: press 3, 4 or 5, or D-pad right. Most are called in on a tablet. Supply drops need a marker thrown
+   (click), and turrets are set down where you point (click). Swap weapon puts one away unused. Dying does not lose it.
+6. You level up as you play. Each level gives a token for a gun, perk, wildcard or streak, guns level up on their own,
+   and Barracks shows it all. To have everything open, go to Options, Picture and sound, Unlocks.
 
 Playing with friends (needs internet): choose Play with friends, then Host a match, and send your friends the code.
 They choose Play with friends, type the code and press Join match. Up to 8 of you can play and bots fill the rest.

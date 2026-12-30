@@ -1,6 +1,6 @@
 // First-person weapon: ADS, sway, bob, recoil, reload choreography.
-import * as THREE from 'three';import {gear,GT} from './gear.js';
-import {buildGun,buildStats} from './guns.js';import {Arms,GRIP,blend,handQ} from './hands.js';import {canvasTex} from './textures.js';
+import * as THREE from 'three';import {gear,GT,CALL} from './gear.js';
+import {buildGun,buildStats,STREAKS} from './guns.js';import {iconPath} from './icons.js';import {Arms,GRIP,blend,handQ} from './hands.js';import {canvasTex} from './textures.js';
 const L=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),S=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},seg=(t,a,b)=>S((t-a)/(b-a));
 const LENS=.0185; // how wide the back of a sniper scope is
 export class ViewModel{
@@ -45,6 +45,14 @@ export class ViewModel{
       L=at([[.12,[-.34,-.40,-.36],[.1,-.35,-.9],[.95,-.05,-.25],GRIP.hook],[.21,[-.065,-.130,-.385],[.1,-.35,-.9],[.96,-.02,-.22],GRIP.hook],[.31,[-.060,-.134,-.385],[.1,-.35,-.9],[.96,-.02,-.22],GRIP.hook],[.41,[-.275,-.080,-.38],[.1,-.45,-.85],[.90,.25,-.30],F],[.49,[-.66,-.02,-.28],[.1,-.45,-.85],[.90,.25,-.30],F],[9,[-.66,-.02,-.28],[.1,-.45,-.85],[.90,.25,-.30],F]],t)}
     const off={p:V3([0,-.9,-.1]),q:new THREE.Quaternion(),G:O};R=R||off;L=L||off;A.set(A.R,R.p,R.q,R.G,rs,V3([.6,-1,.2]));A.set(A.L,L.p,L.q,L.G,ls,V3([-.6,-1,.2]));
     this.nade.visible=t<o-.012&&t>.10;const q=this.gear[N.k].userData;if(q.pin)q.pin.visible=t<.31;if(q.blade){q.blade.visible=t>.34;q.blade.scale.y=Math.max(.05,seg(t,.34,.44));q.blade.position.y=.07*(1-q.blade.scale.y)}if(q.led)q.led.visible=(this.t*6|0)%2===0}
+  // The tablet: comes up in the left hand, the right hand taps the call in, and it drops away again. Setting a turret down needs no prop.
+  showTab(){if(!this.tab){this.tab=tablet(this.cam);this.tab.draw('uav',0)}this.tab.g.visible=true}
+  callArms(C){const A=this.arms,off={p:V3([0,-.9,-.1]),q:new THREE.Quaternion(),G:GRIP.open};if(C.k!=='tab'){for(const h of[A.L,A.R])A.set(h,off.p,off.q,off.G,V3([0,-.9,0]),V3([.6,-1,.2]));return}
+    if(!this.tab)this.tab=tablet(this.cam);const T=this.tab;if(T.id!==C.id){T.id=C.id;T.draw(C.id,0)}const n=CALL.tap.filter(q=>C.t>=q).length;if(T.n!==n){T.n=n;T.draw(C.id,n)}
+    const u=S(C.t/CALL.up)*(1-seg(C.t,CALL.go+.08,CALL.end)),w=Math.sin(this.t*1.7)*.002,bx=Math.sin(this.bob||0)*.003,p=V3([.004+bx,-.105-.30*(1-u)+w,-.355]);T.g.visible=true;T.g.position.copy(p);T.g.rotation.set(-.50-.5*(1-u),.10,.05);T.g.updateMatrix();
+    const m=T.g.matrix,at=(q,P,D,G)=>({p:V3(q).applyMatrix4(m),q:handQ(V3(P).transformDirection(m),V3(D).transformDirection(m)),G});
+    const l=at(TB.l,TB.lp,TB.ld,GRIP.support);A.set(A.L,l.p,l.q,l.G,V3([-.27,-.36,.02]),PL);
+    let k=0;for(const q of CALL.tap)k=Math.max(k,1-Math.min(1,Math.abs(C.t-q)/.07));const r=at([TB.r[0]+(n?-.018:0),TB.r[1]+(n?.012:0),TB.r[2]+.028*(1-S(k))],TB.rp,TB.rd,TB.g);A.set(A.R,r.p,r.q,r.G,V3([.29,-.34,.04]),PR)}
   // s:{ads,sprint,speed,side,air,raise 0..1,reload 0..1|null,empty,bolt 0..1,melee 0..1,nade 0..1,mantle,dx,dy,crouch,firing}
   update(dt,s,quat,light,sunDir){
     this.t+=dt;const U=this.gun.userData,g=this.st,a=S(g.scope?Math.min(1,s.ads/.93):s.ads),P=U.pistol;this.cam.quaternion.copy(quat);
@@ -90,22 +98,34 @@ export class ViewModel{
     if(s.slide>.01){const q=s.slide*(1-a*.8);rz-=.20*q;ry+=.10*q;y+=.014*q;x-=.012*q;rx+=.05*q}
     // knife and throw: the gun drops away, the left arm does the work
     const M=s.melee||0,N=s.nade&&s.nade.t>=0?s.nade:null,ml=M?seg(M,0,.10)*(1-seg(M,.52,.90)):0,dn=ml;
-    if(N)this.hold(N.k);this.away=clamp(this.away+(N&&N.t<GT[N.k].end?dt/.11:-dt/.17),0,1);{const w=N?this.away*this.away:S(this.away);x+=w*.17;y-=w*.40;z+=w*.05;rx+=w*.45;rz-=w*.55}x+=dn*.075;y-=dn*.105;z+=dn*.03;rx-=dn*.22;rz-=dn*.42;ry-=dn*.12;
+    const C=s.call||null;if(N)this.hold(N.k);this.away=clamp(this.away+(N&&N.t<GT[N.k].end||C&&(C.k==='place'||C.t<CALL.end)?dt/.11:-dt/.17),0,1);{const w=N||C?this.away*this.away:S(this.away);x+=w*.17;y-=w*.40;z+=w*.05;rx+=w*.45;rz-=w*.55}x+=dn*.075;y-=dn*.105;z+=dn*.03;rx-=dn*.22;rz-=dn*.42;ry-=dn*.12;
     if(g.scope){const k=1-S(Math.max(0,Math.min(1,(s.ads-.55)/.38)));x*=.12+.88*k;y=L(-U.sightY,y,.12+.88*k);rx*=k;ry*=k;rz*=k}
     const r=this.rig;r.position.set(x,y,z);r.rotation.set(rx,ry,rz,'YXZ');r.updateMatrix();const hide=g.scope&&s.ads>.95;if(g.scope)this.look(U,s.ads);r.visible=!hide&&this.away<1;this.arms.g.visible=!hide;
     this.mfT-=dt;this.mfg.visible=this.mfT>0;this.fl.intensity=this.mfT>0?1.6:0;this.fl.position.set(x,y+.05,z-U.muzzle-.05);if(U.dot)U.dot.material.opacity=.35+.65*a;
+    if(this.tab)this.tab.g.visible=false;
     if(!hide){
       let h=null;for(const[n,t]of seq){if(h&&t<=0)continue;const q=n==='fore'?this.spot('fore',U,g):this.spot(n,U,g);if(n==='fore'&&this.pumpZ)q[0]=[q[0][0],q[0][1],q[0][2]+this.pumpZ];const p=this.place(q);h=h?mixH(h,p,t):p}
       if(off){const lo={p:new THREE.Vector3(-.20,-.36,-.26),q:h.q,G:h.G};h=mixH(h,lo,off*.75)}
       if(sk>.01&&P){const w=Math.sin(this.bob);h=mixH(h,{p:new THREE.Vector3(-.235-w*.02,-.235+w*.075,-.33-w*.10),q:handQ(V3([.95,-.15,.1]),V3([.15,.55+w*.2,-.8])),G:GRIP.fist},sk)}
       if(M){const B=(P,T)=>[P,V3(T).cross(V3(P)).toArray()];const K=[[0,h.p.toArray(),null],[.10,[-.215,-.105,-.36],B([.25,.75,.6],[-.45,.72,-.45])],[.17,[-.165,-.085,-.40],B([.1,.88,.45],[-.62,.42,-.62])],[.27,[-.02,-.085,-.47],B([0,.98,.2],[-.22,.20,-.95])],[.37,[.075,-.125,-.43],B([.1,.98,.1],[.55,.05,-.82])],[.54,[.07,-.31,-.34],B([.2,.95,0],[.7,-.2,-.65])]];h=key(K,M,h,GRIP.fist,.54,.92)}
-      if(this.away>.35&&!N)h=mixH(h,{p:new THREE.Vector3(-.12,-.42,-.30),q:h.q,G:GRIP.open},S((this.away-.35)/.65));
+      if(this.away>.35&&!N&&!C)h=mixH(h,{p:new THREE.Vector3(-.12,-.42,-.30),q:h.q,G:GRIP.open},S((this.away-.35)/.65));
       this.arms.set(this.arms.L,h.p,h.q,h.G,SHL,PL);
       let rh=this.place([[.0165,-.0235,.0385],[-1,.05,.03],[-.05,.17,-1],blend(GRIP.rest,GRIP.pistol,Math.max(s.firing?1:0,a*.85))]);if(rb)rh=mixH(rh,this.place(this.spot('bolt',U,g)),rb);this.arms.set(this.arms.R,rh.p,rh.q,rh.G,SHR,PR);
-      this.knife.visible=M>.04&&M<.72;this.nade.visible=false;if(N&&this.away>=1)this.throwArms(N)}else this.knife.visible=this.nade.visible=false;
+      this.knife.visible=M>.04&&M<.72;this.nade.visible=false;if(N&&this.away>=1)this.throwArms(N);else if(C&&this.away>=1)this.callArms(C)}else this.knife.visible=this.nade.visible=false;
     this.cam.updateMatrixWorld(true);
     this.sun.position.copy(sunDir).multiplyScalar(5);this.sun.intensity=Math.min(3.4,light.sun);this.edge.intensity=.7+Math.min(1.5,light.a*1.1);this.sun.color.copy(light.sunC);{const m=Math.max(light.r,light.g,light.b,.001),k=Math.min(1,.55/m),g=(light.r+light.g+light.b)/3;this.lamp.color.setRGB((light.r*.55+g*.45)*k,(light.g*.55+g*.45)*k,(light.b*.55+g*.45)*k)}this.lamp.groundColor.copy(this.lamp.color).multiplyScalar(.5);this.lamp.intensity=3.0;for(const q of this.arms.mats)q.envMapIntensity=Math.min(1.1,light.a)}
 }
+const TB={l:[-.128,-.055,-.030],lp:[.62,.10,.78],ld:[.55,.62,-.30],r:[.098,-.108,.060],rp:[-.12,.10,-1],rd:[-.42,.88,-.16],g:{f:[[.10,.16,.10],[1.05,1.45,.8],[1.15,1.5,.8],[1.15,1.5,.8]],t:[.55,.7,.45,.5]}};
+// a rugged tablet with a live screen
+function tablet(cam){const g=new THREE.Group(),dk=new THREE.MeshStandardMaterial({color:0x24282a,roughness:.72,metalness:.15}),rb=new THREE.MeshStandardMaterial({color:0x3a4034,roughness:.85}),c=document.createElement('canvas');c.width=512;c.height=320;const x=c.getContext('2d'),tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;
+  const sh=new THREE.Shape(),W=.118,H=.078,r=.012;sh.moveTo(-W+r,-H);sh.lineTo(W-r,-H);sh.quadraticCurveTo(W,-H,W,-H+r);sh.lineTo(W,H-r);sh.quadraticCurveTo(W,H,W-r,H);sh.lineTo(-W+r,H);sh.quadraticCurveTo(-W,H,-W,H-r);sh.lineTo(-W,-H+r);sh.quadraticCurveTo(-W,-H,-W+r,-H);
+  g.add(new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.013,bevelSize:.002,bevelThickness:.002,bevelSegments:2}).translate(0,0,-.014),dk));for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const q=new THREE.Mesh(new THREE.BoxGeometry(.030,.026,.021),rb);q.position.set(a*(W-.009),b*(H-.007),-.0075);g.add(q)}
+  const s=new THREE.Mesh(new THREE.PlaneGeometry(.196,.1225),new THREE.MeshBasicMaterial({map:tx,toneMapped:false}));s.position.z=.0015;g.add(s);const an=new THREE.Mesh(new THREE.CylinderGeometry(.0035,.0045,.05,8),dk);an.position.set(W-.02,H+.024,-.007);g.add(an);g.visible=false;cam.add(g);
+  const draw=(id,n)=>{x.fillStyle='#0a1512';x.fillRect(0,0,512,320);x.strokeStyle='rgba(120,220,190,.16)';x.lineWidth=1;for(let i=0;i<=16;i++){x.beginPath();x.moveTo(i*32,0);x.lineTo(i*32,320);x.stroke();x.beginPath();x.moveTo(0,i*32);x.lineTo(512,i*32);x.stroke()}
+    x.fillStyle=n>1?'#ff7a1a':'#7fe0c4';x.fillRect(0,0,512,40);x.fillStyle='#07100d';x.font='700 27px "Saira Condensed",sans-serif';x.textBaseline='middle';x.fillText((STREAKS[id]?STREAKS[id].n:'').toUpperCase(),16,21);
+    x.save();x.translate(256,170);x.scale(5.2,5.2);x.translate(-16,-16);x.strokeStyle=n>1?'#ffb070':'#a8f4dc';x.lineWidth=1.7;x.lineJoin=x.lineCap='round';x.stroke(new Path2D(iconPath(id)));x.restore();
+    x.font='700 25px "Saira Condensed",sans-serif';x.fillStyle=n>1?'#ff9a4a':'#7fe0c4';x.textAlign='center';x.fillText(['SELECT','CONFIRM','SENT'][n],256,292);x.textAlign='left';tx.needsUpdate=true};
+  return{g,draw,id:'',n:-1}}
 const V3=a=>new THREE.Vector3(a[0],a[1],a[2]),P2=U=>U.pistol,SHL=V3([-.21,-.33,.10]),SHR=V3([.235,-.33,.13]),PL=V3([-.55,-1,.1]),PR=V3([.75,-1,.1]);
 const mixH=(a,b,t)=>({p:a.p.clone().lerp(b.p,t),q:a.q.clone().slerp(b.q,t),G:blend(a.G,b.G,t)});
 // hand keys in camera space, eased between, then back to where the hand was
