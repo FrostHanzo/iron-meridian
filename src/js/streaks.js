@@ -33,7 +33,7 @@ export function Streaks(X){
   const hue=a=>mine(a)?M().body:M().foe;
   const dead=(o,k=.7)=>{X.fx.boom(o.p,k);X.play('boom',.6,o.p,10,1.1)};
   // one round from a machine
-  function shoot(o,from,to,kind,spread,snd='lmg'){const d=to.clone().sub(from).normalize();d.x+=(R()-.5)*spread;d.y+=(R()-.5)*spread;d.z+=(R()-.5)*spread;d.normalize();const h=X.trace(from,d,o.a,gun(kind));X.fx.tracer(from,h.p);X.flash(from,1.2);X.play(snd,.6,from,9);for(const k of h.hits){const w=k.a.alive;X.hurt(k.a,k.dmg,o.a,{gun:o.k,p:k.p,dir:d,dist:k.t});if(o.a.isMe&&w)X.hud.hit(false,!k.a.alive)}return h}
+  function shoot(o,from,to,kind,spread,snd='lmg'){const d=to.clone().sub(from).normalize();d.x+=(R()-.5)*spread;d.y+=(R()-.5)*spread;d.z+=(R()-.5)*spread;d.normalize();const h=X.trace(from,d,o.a,gun(kind));X.fx.tracer(from,h.p);X.flash(from,1.2);X.play(snd,.6,from,9);X.sent&&X.sent(from,h.p,snd);for(const k of h.hits){const w=k.a.alive;X.hurt(k.a,k.dmg,o.a,{gun:o.k,p:k.p,dir:d,dist:k.t});if(o.a.isMe&&w)X.hud.hit(false,!k.a.alive)}return h}
   const splash=(p,a,rad,dmg,tag)=>{for(const b of foes(a)){const e=V(b.pos.x,b.pos.y+.9,b.pos.z),d=e.distanceTo(p);if(d<rad&&X.W.los(V(p.x,p.y+.3,p.z),e)){X.hurt(b,dmg*(1-d/rad*.6)*(b.perks.flak?.4:1),a,{gun:tag,p:p.clone(),dir:e.sub(p).normalize(),boom:1});if(a.isMe)X.hud.hit(false,!b.alive)}}};
   function seek(o,from,range){let b=null,bd=range;for(const e of foes(o.a)){if(e.perks.cold&&(o.k==='heli'||o.k==='escort'))continue;const q=V(e.pos.x,e.pos.y+e.eye*.7,e.pos.z),d=q.distanceTo(from);if(d<bd&&X.W.los(from,q)){bd=d;b=e;o.q=q}}return b}
   const turnTo=(o,q,from,rate,dt)=>{const ty=Math.atan2(-(q.x-from.x),-(q.z-from.z)),e=wrap(ty-o.yaw);o.yaw+=cl(e,-rate*dt,rate*dt);return Math.abs(e)};
@@ -106,7 +106,9 @@ export function Streaks(X){
   S.use=(a,id,roll)=>{if(start1[id])return start1[id](a)!==false;if(auto[id])return auto[id](a,roll)!==false;return null};
   // bullets against machines: o,d a ray, max how far the round got
   S.shot=(a,o,d,max,dmg,rocket)=>{let b=null,bt=max;for(const q of X.objs)if((q.hp>0||q.k==='sentry')&&!q.gone&&q.a&&a.enemy(q.a)){const c=q.p.clone();c.y+=q.hy||0;const l=c.sub(o),t=l.dot(d),r=q.r||.5;if(t>0&&t<bt&&l.addScaledVector(d,-t).length()<r){b=q;bt=t}}if(b){if(b.hp===undefined)b.hp=300;S.hit(b,dmg,a);if(a.isMe)X.hud.hit(false,b.hp<=0);return bt}return 0};
-  S.hit=(q,dmg,a)=>{q.hp-=dmg;if(q.hp<=0&&!q.gone){if(q.die)q.die();q.gone=1;if(q.k==='sentry')q.t=41;X.addScore(a,q.k==='heli'?200:q.k==='dogs'?50:100,(q.name||'Streak')+' destroyed')}};
+  S.hit=(q,dmg,a,nf)=>{if(!nf&&X.gate(q,dmg,a))return;q.hp-=dmg;if(q.hp<=0&&!q.gone){if(q.die)q.die();q.gone=1;if(q.k==='sentry')q.t=41;X.addScore(a,q.k==='heli'?200:q.k==='dogs'?50:100,(q.name||'Streak')+' destroyed')}};
   S.blast=(p,rad,dmg,a)=>{for(const q of X.objs)if(q.hp>0&&!q.gone&&q.a.enemy(a)&&q.p.distanceTo(p)<rad+(q.r||0))S.hit(q,dmg,a)};
   S.crate=me=>X.objs.find(o=>o.crate&&o.down&&!o.gone&&!o.a.enemy(me)&&o.p.distanceTo(me.pos)<1.9);
+  const MK={rc:'rc',dragon:'quad',escort:'quad',storm:'missile',strike:'missile',lode:'heli',vtol:'heli',guard:'dish',heli:'heli',agr:'agr',dogs:'hound',care:'crate',jet:'jet',hog:'jet'};
+  S.model=(k,name,a)=>{const m=MODEL[k==='lode'&&!name?'missile':MK[k]];return m?m(hue(a)):null};
   return S}

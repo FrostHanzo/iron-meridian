@@ -1,7 +1,8 @@
 // Menus and heads-up display.
 import * as THREE from 'three';
 import {MAPS} from './maps.js';import {World} from './world.js';import {GUNS,PRIM,SEC,ATTS,PERKS,CAMOS,CLASSES,SCLASSES,LETH,TACT,WILD,STREAKS as SK,swatch,canAtt,lims,cost,legal,buildStats} from './guns.js';
-import {cfg,save,load,inp,LAYOUTS,STICKS,ACTIONS,padMap,bind,captureBtn,btnName,glyph,padNow,isPS,stickDbg} from './input.js';import {setVolume,play,initAudio} from './audio.js';import * as game from './game.js';import {icon} from './icons.js';import {LOADS} from './loads.js';
+import {cfg,save,load,inp,LAYOUTS,STICKS,ACTIONS,padMap,bind,captureBtn,btnName,glyph,padNow,isPS,stickDbg} from './input.js';
+import {NET,people,friends,share,host as netHost,join as netJoin,leave as netLeave,kick,cleanCode,cleanName,SITE} from './net.js';import {setVolume,play,initAudio} from './audio.js';import * as game from './game.js';import {icon} from './icons.js';import {LOADS} from './loads.js';
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const FR='#3fd0e0',EN='#ff5a30',INK='#f3eee2';
 let sel=Object.assign({map:'relay',mode:'tdm',diff:1},load('im_last'));if(!MAPS.some(m=>m.id===sel.map))sel.map='relay';
@@ -38,15 +39,25 @@ function padSvg(){const m=padMap(),A=b=>ACTIONS[m[b]]||'',S=STICKS[cfg.sticks],p
   <circle class="tr" id="g3" cx="292" cy="86" r="9"/><circle class="tr" id="g2" cx="275" cy="102" r="9"/><circle class="tr" id="g1" cx="309" cy="102" r="9"/><circle class="tr" id="g0" cx="292" cy="118" r="9"/>
   <g class="lb">${L(100,20,btnName(6),A(6))}${L(100,56,btnName(4),A(4))}${ps?L(100,110,'D-pad','Streak rewards'):L(100,104,'Left stick',S.l)}${ps?L(100,206,'Left stick',S.l):L(100,206,'D-pad','Streak rewards')}<text x="100" y="${ps?234:132}" text-anchor="end" class="ac">Click: ${A(10)}</text>
   ${L(344,20,btnName(7),A(7),1)}${L(344,56,btnName(5),A(5),1)}${L(344,84,btnName(3),A(3),1)}${L(344,116,btnName(1),A(1),1)}${L(344,148,btnName(0),A(0),1)}${L(344,178,btnName(2),A(2),1)}${L(344,212,'Right stick',S.r,1)}<text x="344" y="240" class="ac">Click: ${A(11)}</text></g></svg>`}
-const TITLE={map:'Change map',mode:'Change game mode',bots:'Set up bots',load:'Create a class',stk:'Scorestreaks',set:'Options'};
+const TITLE={net:'Play with friends',map:'Change map',mode:'Change game mode',bots:'Set up bots',load:'Create a class',stk:'Scorestreaks',set:'Options'};
 const DIFF=[['Recruit','Slow to spot you and slow to shoot. Good for learning the maps.'],['Regular','A fair fight.'],['Hardened','Quick aim, and they call in their own streaks.'],['Veteran','They do not miss much.']];
 let lob=null,lobL=[];const roster=()=>{if(!lob){lob=game.NAMES.slice().sort(()=>Math.random()-.5);lobL=lob.map(()=>Math.max(1,Math.min(55,rankOf(xp.x).l+(Math.random()*24-8|0))))}return lob};
 const pic=id=>`data:image/webp;base64,${LOADS[id]}`;
 const mi=(t,attr,d,cls='')=>`<button class="mi ${cls}" ${attr} data-d="${esc(d)}">${t}</button>`;
-function home(){const m=MAPS.find(q=>q.id===sel.map),r=rankOf(xp.x),M=game.MODES[sel.mode],so=game.solo(sel.mode),n=sel.mode==='gun'||sel.mode==='sharp'?8:so?11:M.n0||12,N=roster(),row=(i,c)=>`<li class="${c}"><i>${i?lobL[i]:r.l}</i><span>${i?N[i]:'You'}</span></li>`,L=[...Array(n).keys()];
-  return`<div class="lob"><div class="ml">${mi('Start match','id="go"','Begin the match.','big')}${mi('Change map','data-tab="map"','Pick from twelve maps.')}${mi('Change game mode','data-tab="mode"','Thirteen modes, up to 18 players.')}${mi('Set up bots','data-tab="bots"','Bot difficulty: '+DIFF[sel.diff][0]+'.')}<hr>${mi('Create a class','data-tab="load"','Customize your loadouts.')}${mi('Scorestreaks','data-tab="stk"','Choose the three rewards you earn in a match.')}${mi(`Class <b>${esc(K().n)}</b>`,'data-cyc="cls"','The class you start with. Press to switch.')}<hr>${mi('Options','data-tab="set"','Controller, mouse, picture and sound.')}<p id="mdesc"></p></div>
+function home(){const NL=NET.st==='in'&&NET.lobby,onl=NET.st==='host'||NL;if(NL&&game.MODES[NL.mode]&&MAPS.some(q=>q.id===NL.map)){sel.map=NL.map;sel.mode=NL.mode}const m=MAPS.find(q=>q.id===sel.map),r=rankOf(xp.x),M=game.MODES[sel.mode],so=game.solo(sel.mode),n=sel.mode==='gun'||sel.mode==='sharp'?8:so?11:M.n0||12,N=roster().slice(),F=onl?people().filter((q,i)=>i!==(NL?NL.you:0)).map(q=>q.name):[],row=(i,c)=>`<li class="${c}${i&&i<=F.length?' pal':''}"><i>${i&&i<=F.length?'★':i?lobL[i]:r.l}</i><span>${i?i<=F.length?esc(F[i-1]):N[i]:'You'}</span></li>`,L=[...Array(n).keys()];
+  return`<div class="lob"><div class="ml">${NET.st==='in'?mi('Waiting for host','id="go"','The host starts the match and picks the map.','big'):mi('Start match','id="go"','Begin the match.','big')}${mi(NET.st==='host'?`Friends <b>${friends().length} joined</b>`:'Play with friends','data-tab="net"','Host a match or join one with a code. Free, no account.')}${mi('Change map','data-tab="map"','Pick from twelve maps.')}${mi('Change game mode','data-tab="mode"','Thirteen modes, up to 18 players.')}${mi('Set up bots','data-tab="bots"','Bot difficulty: '+DIFF[sel.diff][0]+'.')}<hr>${mi('Create a class','data-tab="load"','Customize your loadouts.')}${mi('Scorestreaks','data-tab="stk"','Choose the three rewards you earn in a match.')}${mi(`Class <b>${esc(K().n)}</b>`,'data-cyc="cls"','The class you start with. Press to switch.')}<hr>${mi('Options','data-tab="set"','Controller, mouse, picture and sound.')}<p id="mdesc"></p></div>
   <aside class="pls${n>12?" big":""}"><h2>${n} players</h2><ul>${so||sel.mode==='inf'?L.map(i=>row(i,i?'':'me')).join(''):L.slice(0,n/2).map(i=>row(i,i?'fr':'me')).join('')+'<li class="gap"></li>'+L.slice(n/2).map(i=>row(i,'en')).join('')}</ul><div class="rank"><b>Level ${r.l}</b><i><b style="width:${r.p*100}%"></b></i><span>${xp.x.toLocaleString()} XP</span></div></aside>
   <button class="mcard" data-tab="map" data-d="Pick from twelve maps." aria-label="Change map"><img src="${pic(m.id)}" alt=""><b>${m.name}</b><span>${M.n}</span></button></div>`}
+// ---- playing with friends ----
+let wantNet=false,myName=cleanName(load('im_name','')||'Player'),typed='',copied='';
+const plist=()=>{const L=people(),me=NET.st==='in'&&NET.lobby?NET.lobby.you:0;return`<h2>${L.length} of 8 players</h2><ul class="nl">${L.map((q,i)=>`<li${i===me?' class="me"':''}><span>${esc(q.name)}${i===me?' (you)':''}</span>${q.host?'<em>Host</em>':NET.host?`<button class="x" data-kick="${esc(q.rid)}">Remove</button>`:''}</li>`).join('')}</ul><p>Bots fill the rest of the match.</p>`};
+function netPg(){const S=NET.st,busy=S==='opening'||S==='joining',nm=`<label class="fl">Your name<input id="nname" maxlength="14" autocomplete="off" spellcheck="false" value="${esc(myName)}"></label>`;
+  if(S==='host')return two(`<h3>Your code</h3><p class="code">${NET.code}</p><button class="mi" data-net="copy">${copied==='c'?'Copied':'Copy code'}</button><button class="mi" data-net="link">${copied==='l'?'Copied':'Copy invite link'}</button><h3>Teams</h3><button class="mi" data-net="split">${NET.split?'Split between both teams':'Friends on my team'}</button><hr><button class="mi" data-net="start">Start match</button><button class="mi" data-net="leave">Close lobby</button><p class="nt">Go back to change the map or mode. Friends can also join after the match has started. If you leave, the match ends for everyone.</p>`,plist());
+  if(S==='in')return two(`<h3>You are in lobby ${NET.code}</h3><p class="nt">${NET.lobby&&NET.lobby.playing?'A match is running. You will be dropped in shortly.':'Waiting for the host to start the match.'}</p><button class="mi" data-net="leave">Leave lobby</button>`,plist());
+  return two(`${nm}${NET.err?`<p class="nt bad" role="alert">${esc(NET.err)}</p>`:''}<h3>Host</h3><button class="mi" data-net="host"${busy?' disabled':''}>${S==='opening'?'Opening lobby':'Host a match'}</button><h3>Join</h3><label class="fl">Code from your friend<input id="ncode" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(typed)}"></label><button class="mi" data-net="join"${busy?' disabled':''}>${S==='joining'?'Joining':'Join match'}</button>`,`<h2>How it works</h2><p>One of you hosts and gets a five-character code. Everyone else types it in. Up to 8 of you can play, and bots fill the other spots.</p><p>It is free and nobody needs an account.</p><p>Players connect straight to each other, so your computers can see each other's internet address. Only share codes with people you know.</p>`)}
+async function netDo(k){const n=$('nname');if(n){myName=cleanName(n.value);save('im_name',myName)}const c=$('ncode');if(c)typed=cleanCode(c.value);
+  if(k==='host'){share(sel);netHost(myName)}else if(k==='join')netJoin(typed,myName);else if(k==='leave')netLeave();else if(k==='start'){deploy();return}else if(k==='split'){NET.split=!NET.split;share()}
+  else if(k==='copy'||k==='link'){const t=k==='copy'?NET.code:SITE+'#join='+NET.code;let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){const i=document.createElement('textarea');i.value=t;document.body.append(i);i.select();try{ok=document.execCommand('copy')}catch(_){}i.remove()}copied=ok?k[0]:'';setTimeout(()=>{copied='';if(tab==='net'&&!$('menu').hidden)render()},1600)}render();size()}
 const two=(L,R)=>`<div class="two"><div class="ml">${L}</div><div class="pvw" id="pvw">${R}</div></div>`;
 const mapInfo=id=>{const m=MAPS.find(q=>q.id===id);return`<img src="${pic(id)}" alt=""><h2>${m.name}</h2><p class="pl0">${m.place} · ${m.size}</p><p>${m.blurb}</p><div class="fp" data-map-plan="${id}"></div>`};
 const modeInfo=k=>{const m=game.MODES[k];return`<div class="mico">${icon(m.base||k)}</div><h2>${m.n}</h2><p>${m.d}</p>`};
@@ -61,7 +72,7 @@ function info(e){if(!e||!e.dataset)return;const d=e.dataset,m=$('mdesc'),v=$('pv
 const planIn=()=>{const e=document.querySelector('[data-map-plan]');if(!e||e.firstChild)return;const id=e.dataset.mapPlan;setTimeout(()=>{if(!e.isConnected)return;if(!thumbs[id]){const m=MAPS.find(q=>q.id===id),w=new World(m).build(),c=document.createElement('canvas');c.width=420;c.height=Math.round(420*(w.z1-w.z0)/(w.x1-w.x0));drawPlan(w,c.getContext('2d'),c.width,c.height,{bg:'#101213',roof:'rgba(255,106,28,.34)',wall:t=>`rgba(226,228,224,${.22+t*.5})`});thumbs[id]=c}if(e.isConnected&&!e.firstChild)e.append(thumbs[id])},120)};
 function goBack(){if(tab==='load'&&pick){back();return}if(tab==='play')return;const was=tab;flashMsg='';tab='play';$('pane').scrollTop=0;render(false);size();const e=document.querySelector(`.lob [data-tab="${was}"]`)||$('go');e&&e.focus({preventScroll:true});info(e)}
 function render(keep=true){const P=$('pane');$('side').className=tab==='play'?'home':tab==='load'?'wide':'sub';ui.dark=true;$('mt').innerHTML=tab==='play'?'Iron Meridian<i></i>':TITLE[tab];const y=P.scrollTop,fk=keep&&sig(document.activeElement);
-  P.innerHTML=tab==='play'?home():tab==='map'?mapsPg():tab==='mode'?modesPg():tab==='bots'?botsPg():tab==='stk'?stkPg():tab==='load'?pick?picker():grid():settings();$('keys').innerHTML=keysLine();
+  P.innerHTML=tab==='play'?home():tab==='map'?mapsPg():tab==='mode'?modesPg():tab==='bots'?botsPg():tab==='stk'?stkPg():tab==='net'?netPg():tab==='load'?pick?picker():grid():settings();$('keys').innerHTML=keysLine();
   P.scrollTop=y;paintThumbs();planIn();if(fk){const e=[...P.querySelectorAll('button,.opt')].find(e=>sig(e)===fk);if(e)e.focus({preventScroll:true})}live()}
 // ---- the backdrop: a turning globe, embers and a thin frame ----
 const EM=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),v:.02+Math.random()*.05,s:.6+Math.random()*1.8,p:Math.random()*6}));let bgT=0,bgN=0;
@@ -150,12 +161,15 @@ function move(dx,dy){const L=items();if(!L.length)return;const c=document.active
   if(b){b.focus({preventScroll:true});b.scrollIntoView({block:'nearest'});play('ui',.12)}}
 export const ui={
   previewRect:null,dark:false,thumb,busy:()=>thumbQ.length,
-  menu(){pick=null;tab='play';lob=null;if(!game.MODES[sel.mode])sel.mode='tdm';show('menu');document.body.className='menu';render(false);size();if(inp.pad)setTimeout(()=>{const e=$('go');e&&e.focus()},30)},
+  // the lobby changed: redraw the menu, but never under somebody who is typing
+  net(){if(!$('board').hidden)ui.boardNet();if($('menu').hidden||tab!=='net'&&tab!=='play')return;const f=document.activeElement,id=f&&f.tagName==='INPUT'?f.id:'',v=id?f.value:'',a=id?f.selectionStart:0;if($('nname'))myName=$('nname').value;if($('ncode'))typed=$('ncode').value;render();size();if(id&&$(id)){$(id).value=v;$(id).focus();$(id).setSelectionRange(a,a)}},
+  boardNet(){$('again').textContent=NET.cl?'Waiting for host':'Play again';$('again').disabled=!!NET.cl;$('tomenu').textContent=NET.cl?'Leave match':NET.host?'Back to lobby':'Main menu'},
+  menu(t){pick=null;tab=t||(NET.on||wantNet?'net':'play');wantNet=false;lob=null;if(!game.MODES[sel.mode])sel.mode='tdm';show('menu');document.body.className='menu';render(false);size();if(inp.pad)setTimeout(()=>{const e=$('go');e&&e.focus()},30)},
   loading(m,mo){show('loading');document.body.className='';ui.previewRect=null;const im=$('lpic');im.src='data:image/webp;base64,'+LOADS[m.id];im.className='';void im.offsetWidth;im.className='go k'+(m.id.length%3);$('lname').textContent=m.name;$('lblurb').textContent=m.place;$('lmode').textContent=mo.n;$('lwait').textContent='Loading map';
     const pad=inp.pad,T=TIPS.map(t=>typeof t==='string'?t:t[pad?1:0]);let l;do{l=T[Math.random()*T.length|0]}while(l===tipWas&&T.length>1);tipWas=l;$('ltip').textContent=l;$('loading').classList.add('map');ui.progress(0)},
   progress(p,t){$('lbar').style.width=(p*100).toFixed(1)+'%';if(p>.94&&$('loading').classList.contains('map'))$('lwait').textContent='Readying both teams';if(t)$('lwait').textContent=t},
   play(){show('hud');document.body.className='play'},
-  pause(on){binding=null;captureBtn(null);if(on){show('hud','pause');ptab='main';$('pset').textContent='Settings';$('pause').classList.remove('st');repaint();$('resume').focus()}else show('hud');document.body.className=on?'':'play'},
+  pause(on){$('ptit').textContent=NET.live?'Menu':'Paused';$('leave').textContent=NET.live&&NET.host?'End match for everyone':'Leave match';binding=null;captureBtn(null);if(on){show('hud','pause');ptab='main';$('pset').textContent='Settings';$('pause').classList.remove('st');repaint();$('resume').focus()}else show('hud');document.body.className=on?'':'play'},
   tick(dt){backdrop(dt);if(msgT>0){msgT-=dt;if(msgT<=0){flashMsg='';const m=$('msg');if(m)m.textContent=''}}live()},
   pad(b,v){document.body.classList.add('padnav');if(b==='scroll'){const s=!$('pause').hidden?$('pbody'):$('pane');s.scrollTop+=v;return}const f=document.activeElement,o=f&&f.dataset&&f.dataset.opt,inM=!$('menu').hidden;
     if(b===12)move(0,-1);else if(b===13)move(0,1);else if(b===14||b===15){if(o){stepOpt(o,b===15?1:-1);play('ui',.2);repaint()}else move(b===15?1:-1,0)}
@@ -163,7 +177,7 @@ export const ui={
     else if(b===2&&inM&&tab==='load'){if(pick){if(pick.k!=='stk'){clearSlot(pick);back()}}else if(f&&f.dataset.pick){clearSlot(JSON.parse(f.dataset.pick));play('ui',.2);done()}}
     else if(b===1&&inM&&tab==='load'&&pick)back();
     else if(b===1){if(!$('pause').hidden){if(ptab==='set'){ptab='main';$('pset').textContent='Settings';$('pause').classList.remove('st');repaint();$('pset').focus()}else game.pause()}else if(!$('board').hidden)game.quit();else if(inM)goBack()}
-    else if(b===9){if(!$('pause').hidden)game.pause();else if(!$('board').hidden)game.rematch();else if(inM)deploy()}
+    else if(b===9){if(!$('pause').hidden)game.pause();else if(!$('board').hidden){if(!NET.cl)game.rematch()}else if(inM)deploy()}
     else if((b===4||b===5)&&inM&&(tab==='set'||tab==='load'))ui.pad(b+2);
     else if((b===6||b===7)&&inM&&tab==='load'){if(pick&&pick.k==='gun'){const T=[...document.querySelectorAll('[data-cat]')],i=T.findIndex(e=>e.dataset.cat===pick.cat);pick.cat=T[(i+(b===7?1:T.length-1))%T.length].dataset.cat;render(false);size();const e=$('pane').querySelector('[data-put]');e&&e.focus()}else if(!pick){game.profile.cur=(game.profile.cur+(b===7?1:4))%5;done()}play('ui',.2)}
     else if((b===6||b===7)&&inM&&tab==='set'){const T=['pad','kb','av'],c=stab,n=T[(T.indexOf(c)+(b===7?1:T.length-1))%T.length];stab=n;$('pane').scrollTop=0;render(false);size();const e=$('pane').querySelector(`[data-v="${n}"]`);e&&e.focus();play('ui',.2)}},
@@ -176,11 +190,14 @@ addEventListener('resize',size);
 for(const t of['mouseover','focusin'])document.addEventListener(t,e=>{if($('menu').hidden)return;const b=e.target.closest&&e.target.closest('#pane button');if(b)info(b)});
 addEventListener('keydown',e=>{if(inp.active||$('menu').hidden&&$('pause').hidden&&$('board').hidden||$('about')&&$('about').open)return;const f=document.activeElement,typing=f&&f.tagName==='INPUT',o=f&&f.dataset&&f.dataset.opt;if(e.key==='Escape'&&!$('menu').hidden){if(typing)f.blur();else goBack();e.preventDefault();return}if(typing)return;const D={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(!D||o&&D[0])return;move(...D);e.preventDefault()});
 addEventListener('mousemove',()=>document.body.classList.remove('padnav'));
+addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ncode'){e.preventDefault();netDo('join')}});addEventListener('input',e=>{if(e.target.id==='ncode')e.target.value=cleanCode(e.target.value)});
 addEventListener('keydown',e=>{const o=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.opt;if(o&&!inp.active&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){stepOpt(o,e.key==='ArrowRight'?1:-1);repaint();e.preventDefault()}});
-function deploy(){save('im_last',sel);initAudio(cfg.vol/100);game.startMatch({...sel,diff:+sel.diff,names:roster().slice()})}
+function deploy(){if(NET.cl){tab='net';render(false);size();return}save('im_last',sel);initAudio(cfg.vol/100);game.startMatch({...sel,diff:+sel.diff,names:roster().slice()})}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;initAudio(cfg.vol/100);play('ui',.3);const d=b.dataset,P=game.profile;
   if(d.step){stepOpt(b.parentNode.dataset.opt,+d.step);b.parentNode.focus({preventScroll:true});repaint();return}
   if(d.bind){binding=d.bind;captureBtn(q=>{const a=binding;binding=null;if(q>=0)bind(a,q);play('ui',.4);repaint()});repaint();return}
+  if(d.net){netDo(d.net);return}
+  if(d.kick){kick(d.kick);return}
   if(d.pick){pick=JSON.parse(d.pick);$('pane').scrollTop=0;render(false);size();const e=$('pane').querySelector('[data-put][aria-pressed=true]')||$('pane').querySelector('[data-put]');e&&e.focus({preventScroll:true});hover(e);return}
   if(d.put){put(d.put);return}
   if(d.back){back();return}
@@ -190,10 +207,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(d.stkt){const S=P.streaks,j=S.indexOf(d.stkt);if(j>=0)S.splice(j,1);else if(S.length<3)S.push(d.stkt);else note('You already have three. Take one off first.');game.saveProfile();render();info(document.activeElement);return}
   if(d.cyc){P.cur=(P.cur+1)%5;legal(K());game.saveProfile();render();return}
   if(d.tab){tab=d.tab;pick=null;flashMsg='';$('pane').scrollTop=0;save('im_last',sel);render(false);size();const e=$('pane').querySelector('[aria-pressed=true]:not([data-set=cls])')||$('pane').querySelector(tab==='load'?'.gun':'button,.opt');e&&e.focus({preventScroll:true});return}
-  else if(d.set){if(d.set==='cls'){P.cur=+d.v;legal(K())}else if(d.set==='stab')stab=d.v;else{sel[d.set]=d.set==='diff'?+d.v:d.v;if(tab==='mode'||tab==='bots'){save('im_last',sel);goBack();return}}}
-  else if(d.map){sel.map=d.map;save('im_last',sel);goBack();return}
+  else if(d.set){if(d.set==='cls'){P.cur=+d.v;legal(K())}else if(d.set==='stab')stab=d.v;else{sel[d.set]=d.set==='diff'?+d.v:d.v;if(tab==='mode'||tab==='bots'){save('im_last',sel);share(sel);goBack();return}}}
+  else if(d.map){sel.map=d.map;save('im_last',sel);share(sel);goBack();return}
   else{const a={go:deploy,resume:()=>game.pause(),leave:game.quit,again:game.rematch,tomenu:game.quit,pset:()=>{ptab=ptab==='set'?'main':'set';b.textContent=ptab==='set'?'Back':'Settings';$('pause').classList.toggle('st',ptab==='set');repaint();const e=$('pbody').querySelector('button,.opt');if(inp.pad&&e)e.focus()},full:()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{})}}[b.id];if(a)a();return}
-  legal(K());game.saveProfile();save('im_last',sel);if(!$('pause').hidden)repaint();else{render();size()}});
+  legal(K());game.saveProfile();save('im_last',sel);share(sel);if(!$('pause').hidden)repaint();else{render();size()}});
 
 // ================= HUD =================
 const el=(p,c,h)=>{const d=document.createElement('div');d.className=c;if(h!==undefined)d.innerHTML=h;p.append(d);return d};
@@ -236,7 +253,8 @@ export const hud={dip:0,shake:0,stun:0,mantle:0,breath:1,
   end(w,G){$('end').hidden=false;$('end').innerHTML=`<b>${w===0?'Victory':w<0?'Draw':'Defeat'}</b><span>${G.say?G.say:game.solo(G.mode)?'':`${G.score[0]} to ${G.score[1]}`}</span>`;$('end').className=w===0?'win':w<0?'':'lose';play('streak',.7,null,6,w===0?1:.6);document.exitPointerLock&&document.exitPointerLock()},
   endHide(){$('end').hidden=true},
   table(G,A,me){for(const id of['live','board'])$(id).classList.toggle('big',A.length>12);const T=(l,n,c)=>`<section class="${c}"><h3>${n}</h3><table><thead><tr><th>Player</th><th>Score</th><th>Kills</th><th>Deaths</th><th>Assists</th></tr></thead><tbody>${l.sort((p,q)=>q.sc-p.sc).map(a=>`<tr class="${a.isMe?'me':''}"><td>${esc(a.name)}</td><td>${a.sc}</td><td>${a.k}</td><td>${a.d}</td><td>${a.a}</td></tr>`).join('')}</tbody></table></section>`;return game.solo(G.mode)?T([...A],'Standings','fr'):G.mode==='inf'?T(A.filter(a=>a.team===0),`Survivors <b>${A.filter(a=>a.team===0).length}</b>`,'fr')+T(A.filter(a=>a.team===1),`Infected <b>${A.filter(a=>a.team===1).length}</b>`,'en'):T(A.filter(a=>a.team===0),`Your team <b>${G.score[0]}</b>`,'fr')+T(A.filter(a=>a.team===1),`Enemy team <b>${G.score[1]}</b>`,'en')},
-  board(G,A,me,fin){show('board');{const w0=rankOf(xp.x),gain=Math.round(me.sc*(G.win===0?1.25:1));xp.x+=gain;save('im_xp',xp);const n=rankOf(xp.x);$('bxp').textContent=`+${gain.toLocaleString()} XP. `+(n.l>w0.l?`Level up! You are now level ${n.l}.`:`Level ${n.l}.`)}document.body.className='';const w=G.win;$('btitle').textContent=w===0?'Victory':w<0?'Draw':'Defeat';$('btab').innerHTML=hud.table(G,A,me);inp.active=false;setTimeout(()=>$('again').focus(),50)},
+  rename(a){const t=tags.find(t=>t.a===a);if(t)t.e.firstChild.textContent=a.name},
+  board(G,A,me,fin){show('board');ui.boardNet();{const w0=rankOf(xp.x),gain=Math.round(me.sc*(G.win===0?1.25:1));xp.x+=gain;save('im_xp',xp);const n=rankOf(xp.x);$('bxp').textContent=`+${gain.toLocaleString()} XP. `+(n.l>w0.l?`Level up! You are now level ${n.l}.`:`Level ${n.l}.`)}document.body.className='';const w=G.win;$('btitle').textContent=w===0?'Victory':w<0?'Draw':'Defeat';$('btab').innerHTML=hud.table(G,A,me);inp.active=false;setTimeout(()=>$(NET.cl?'tomenu':'again').focus(),50)},
   resize(){},
   update(dt,s){const{G,me,actors,W,cam,kc,time}=s;const dead=!me.alive;const w=innerWidth,h=innerHeight;
     if(RM)hud.drawRemote(s,w,h);document.body.classList.toggle('emp',G.empUs>time);
@@ -267,3 +285,6 @@ export const hud={dip:0,shake:0,stun:0,mantle:0,breath:1,
     $('hold').hidden=!(g.scope&&me.ads>.9)||dead;if(!$('hold').hidden)$('hold').firstElementChild.style.width=hud.breath*100+'%';
     const on=!!inp.keys.score;if(on){$('live').hidden=false;hud.bt=(hud.bt||0)-dt;if(!boardOn||hud.bt<=0){hud.bt=.5;$('live').innerHTML=hud.table(G,actors,me)}}else if(boardOn)$('live').hidden=true;boardOn=on;
   }};
+
+// opened from an invite link: the code is already filled in
+addEventListener('load',()=>{const m=/[#&]join=([A-Za-z0-9]{5})/.exec(location.hash);if(m){typed=cleanCode(m[1]);wantNet=true}});
