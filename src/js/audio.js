@@ -1,4 +1,5 @@
 // All sound is synthesised at load: layered gun reports, foley and UI ticks.
+import {music} from './music.js';
 let C,out,rev,bufs={},vol=.8;
 export const audio={ready:false};
 function make(sec,f){const n=Math.floor(sec*C.sampleRate),b=C.createBuffer(1,n,C.sampleRate),d=b.getChannelData(0),sr=C.sampleRate;f(d,n,sr);let m=0;for(let i=0;i<n;i++)m=Math.max(m,Math.abs(d[i]));if(m>0)for(let i=0;i<n;i++)d[i]=d[i]/m*.95*Math.min(1,(n-i)/300);return b}
@@ -28,7 +29,7 @@ export function initAudio(v){if(C)return C.resume();try{C=new(window.AudioContex
   bufs.brrt=[make(.2,(d,n,sr)=>{let l=0;for(let i=0;i<n;i++){const t=i/sr;l+=.12*((Math.random()*2-1)-l);d[i]=l*3*(.55+.45*Math.sin(6.283*66*t))*Math.min(1,t*60)*Math.min(1,(.2-t)*20)}})];
   bufs.beat=[make(.4,(d,n,sr)=>{for(let i=0;i<n;i++){const t=i/sr;d[i]=Math.sin(6.283*52*t)*Math.exp(-t*20)+(t>.17?.7*Math.sin(6.283*46*t)*Math.exp(-(t-.17)*20):0)}})];
   const w=make(6,(d,n,sr)=>{let l=0,m=0;for(let i=0;i<n;i++){const t=i/sr;l+=(.012+.007*Math.sin(t*6.283/3)+.005*Math.sin(t*6.283/2))*((Math.random()*2-1)-l);d[i]=l}for(let i=0;i<sr*.5;i++){const k=i/(sr*.5);d[i]=d[i]*k+d[n-(sr*.5|0)+i]*(1-k)}});audio.wind=C.createBufferSource();audio.wind.buffer=w;audio.wind.loop=true;audio.wind.loopEnd=5.4;audio.wg=C.createGain();audio.wg.gain.value=.05;audio.wind.connect(audio.wg);audio.wg.connect(out);audio.wind.start();
-  audio.ready=true}
+  audio.ready=true;music.use(C,out)}
 export function setVolume(v){vol=v;if(out)out.gain.value=v}
 const L={x:0,y:0,z:0,yaw:0};export const listener=(x,y,z,yaw)=>{L.x=x;L.y=y;L.z=z;L.yaw=yaw};
 let live=0;

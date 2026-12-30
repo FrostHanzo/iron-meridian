@@ -2,6 +2,7 @@
 import * as THREE from 'three';import {gear,GT} from './gear.js';
 import {buildGun,buildStats} from './guns.js';import {Arms,GRIP,blend,handQ} from './hands.js';import {canvasTex} from './textures.js';
 const L=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),S=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},seg=(t,a,b)=>S((t-a)/(b-a));
+const LENS=.0185; // how wide the back of a sniper scope is
 export class ViewModel{
   constructor(){this.scene=new THREE.Scene();this.cam=new THREE.PerspectiveCamera(52,1,.012,12);this.scene.add(this.cam);this.rig=new THREE.Group();this.cam.add(this.rig);this.sun=new THREE.DirectionalLight(0xffffff,3);this.scene.add(this.sun,this.sun.target);this.edge=new THREE.DirectionalLight(0xe6ecf2,0);this.edge.position.set(-3,2.2,-3.5);this.cam.add(this.edge,this.edge.target);this.fl=new THREE.PointLight(0xffc27a,0,3,1.6);this.cam.add(this.fl);this.lamp=new THREE.HemisphereLight(0xffffff,0x888888,0);this.scene.add(this.lamp);
     this.arms=new Arms(this.cam);this.guns={};this.k={z:0,p:0,y:0,r:0,vz:0,vp:0,vy:0,vr:0};this.sw={x:0,y:0};this.bob=0;this.low=0;this.spr=0;this.air=0;this.boltT=1;this.t=0;
@@ -15,6 +16,11 @@ export class ViewModel{
   setGun(id,atts=[],camo='none'){const k=this.key(id,atts,camo);if(this.cur===k)return;this.cur=k;if(this.gun)this.rig.remove(this.gun);this.gun=this.guns[k]||(this.guns[k]=buildGun(id,atts,camo));this.st=buildStats(id,atts);this.gid=id;this.rig.add(this.gun);this.gun.add(this.mfg);const U=this.gun.userData;this.mfg.position.set(0,U.mzY,-U.muzzle-.035);this.mfg.visible=false;this.boltT=1}
   shot(ads){const g=this.st,k=this.k,h=(g.cls==='Sniper'?3.2:g.cls==='Launcher'?4:g.cls==='Shotgun'?2.4:this.gid==='judge'?2.6:g.cls==='SMG'?.75:g.cls==='Pistol'?1.2:1)*(ads>.5?.62:1);k.vz+=1.05*h;k.vp+=(ads>.5?.9:2.4)*h;k.vy+=(Math.random()-.5)*1.5*h;k.vr+=(Math.random()-.5)*5*h;this.mfT=g.supp?0:.045;this.mfg.rotation.z=Math.random()*6.28;this.mfg.scale.setScalar((g.cls==='SMG'||g.cls==='Pistol'?.62:g.cls==='Sniper'||g.cls==='Shotgun'?1.3:.85)*(.8+Math.random()*.45)*(ads>.5?.62:1));this.boltT=0}
   // where a hand belongs on this gun: contact point, palm normal, finger direction and finger pose, all in gun space
+  // The back lens of a sniper scope. Far from the eye it is dark glass; as it comes up it clears, and you see the world through it.
+  // One invisible disc blanks out the tube behind it, the others carry the glass, the dark rim and the crosshair.
+  look(U,ads){if(!U.eye){const geo=new THREE.CircleGeometry(LENS*1.01,40),c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d'),q=x.createRadialGradient(256,256,0,256,256,256);q.addColorStop(0,'rgba(5,6,5,0)');q.addColorStop(.80,'rgba(5,6,5,0)');q.addColorStop(.97,'rgba(5,6,5,1)');q.addColorStop(1,'rgba(5,6,5,1)');x.fillStyle=q;x.fillRect(0,0,512,512);x.fillStyle='#050605';x.fillRect(0,254.5,512,3);x.fillRect(254.5,0,3,512);x.fillRect(0,250,160,12);x.fillRect(352,250,160,12);x.fillRect(250,352,12,160);
+      const M=o=>new THREE.MeshBasicMaterial(o),hole=new THREE.Mesh(geo,M({colorWrite:false})),rim=new THREE.Mesh(geo,M({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,toneMapped:false})),dark=new THREE.Mesh(geo,M({color:0x05070a,transparent:true,depthWrite:false,toneMapped:false}));hole.renderOrder=-20;dark.renderOrder=30;rim.renderOrder=31;hole.position.set(0,U.sightY,.1523);dark.position.set(0,U.sightY,.1524);rim.position.set(0,U.sightY,.1525);this.gun.add(hole,dark,rim);U.eye={hole,dark,rim}}
+    const o=S(Math.max(0,Math.min(1,(ads-.10)/.45)));U.eye.hole.visible=U.eye.rim.visible=U.eye.dark.visible=ads>.01;U.eye.dark.material.opacity=1-o;U.eye.rim.material.opacity=Math.min(1,o*1.3)}
   spot(k,U,g){const a=U.foreA,y=U.foreY;
     if(k==='fore')k=U.pistol?'support':U.vgrip?'vgrip':'guard';
     if(k==='guard')return[[-.004,y-.003,-a],[.40,.92,.06],[.66,.10,-.74],GRIP.guard];
@@ -41,14 +47,14 @@ export class ViewModel{
     this.nade.visible=t<o-.012&&t>.10;const q=this.gear[N.k].userData;if(q.pin)q.pin.visible=t<.31;if(q.blade){q.blade.visible=t>.34;q.blade.scale.y=Math.max(.05,seg(t,.34,.44));q.blade.position.y=.07*(1-q.blade.scale.y)}if(q.led)q.led.visible=(this.t*6|0)%2===0}
   // s:{ads,sprint,speed,side,air,raise 0..1,reload 0..1|null,empty,bolt 0..1,melee 0..1,nade 0..1,mantle,dx,dy,crouch,firing}
   update(dt,s,quat,light,sunDir){
-    this.t+=dt;const U=this.gun.userData,g=this.st,a=S(s.ads),P=U.pistol;this.cam.quaternion.copy(quat);
+    this.t+=dt;const U=this.gun.userData,g=this.st,a=S(g.scope?Math.min(1,s.ads/.93):s.ads),P=U.pistol;this.cam.quaternion.copy(quat);
     const k=this.k;if(this.wasAir&&!s.air){k.vp-=1.5;k.vz+=.35;k.vr+=(Math.random()-.5)*2}if(!this.wasAir&&s.air)k.vp+=.8;this.wasAir=s.air;
     const sp=(p,v,c,d)=>{k[v]+=(-c*k[p]-d*k[v])*dt;k[p]+=k[v]*dt};for(let i=0,n=Math.max(1,Math.ceil(dt/.008)),q=dt/n;i<n;i++){const D=dt;dt=q;sp('z','vz',520,30);sp('p','vp',330,22);sp('y','vy',420,26);sp('r','vr',300,18);dt=D}
     this.spr=L(this.spr,s.sprint&&s.reload==null?1:0,1-Math.exp(-dt*(s.sprint?9:13)));this.air=L(this.air,s.air?1:0,1-Math.exp(-dt*6));this.sd=L(this.sd||0,s.side||0,1-Math.exp(-dt*7));this.mv=L(this.mv||0,Math.min(1,s.speed/4.8),1-Math.exp(-dt*8));
     this.sw.x=L(this.sw.x,Math.max(-1,Math.min(1,s.dx*.9)),1-Math.exp(-dt*8));this.sw.y=L(this.sw.y,Math.max(-1,Math.min(1,s.dy*.9)),1-Math.exp(-dt*8));
     this.bob+=dt*(s.speed*1.62);const m=this.mv*(s.air?.15:1),bA=1-a*.9,sk=S(this.spr)*(1-a),wk=m*bA*(1-sk);
     const c1=Math.sin(this.bob),c2=Math.cos(this.bob),st=Math.abs(c2);
-    const H=this.gid==='reaper'?[.17,-.25,-.36]:P?[.118,-.146,-.47]:[.142,-.172,U.butt<-.3&&U.magP[0]<0?-.47:g.cls==='Launcher'?-.36:-.42],A=[0,-U.sightY,(P?-.4:g.optic==='acog'?-.135:g.optic?-.25:-.21)+U.sightA];if(g.scope)A[2]=-.13+U.sightA;
+    const H=this.gid==='reaper'?[.17,-.25,-.36]:P?[.118,-.146,-.47]:[.142,-.172,U.butt<-.3&&U.magP[0]<0?-.47:g.cls==='Launcher'?-.36:-.42],A=[0,-U.sightY,(P?-.4:g.optic==='acog'?-.135:g.optic?-.25:-.21)+U.sightA];if(g.scope)A[2]=-LENS/(.8*Math.tan(this.cam.fov*Math.PI/360))-.1525;
     let x=L(H[0],A[0],a),y=L(H[1],A[1],a),z=L(H[2],A[2],a),rx=0,ry=L(.05,0,a),rz=L(-.035,0,a);
     y-=Math.sin(a*Math.PI)*.014;rz+=Math.sin(a*Math.PI)*.085;x+=Math.sin(a*Math.PI)*.004;
     // breathing, walking, turning, strafing, jumping
@@ -85,7 +91,8 @@ export class ViewModel{
     // knife and throw: the gun drops away, the left arm does the work
     const M=s.melee||0,N=s.nade&&s.nade.t>=0?s.nade:null,ml=M?seg(M,0,.10)*(1-seg(M,.52,.90)):0,dn=ml;
     if(N)this.hold(N.k);this.away=clamp(this.away+(N&&N.t<GT[N.k].end?dt/.11:-dt/.17),0,1);{const w=N?this.away*this.away:S(this.away);x+=w*.17;y-=w*.40;z+=w*.05;rx+=w*.45;rz-=w*.55}x+=dn*.075;y-=dn*.105;z+=dn*.03;rx-=dn*.22;rz-=dn*.42;ry-=dn*.12;
-    const r=this.rig;r.position.set(x,y,z);r.rotation.set(rx,ry,rz,'YXZ');r.updateMatrix();const hide=g.scope&&s.ads>.86;r.visible=!hide&&this.away<1;this.arms.g.visible=!hide;
+    if(g.scope){const k=1-S(Math.max(0,Math.min(1,(s.ads-.55)/.38)));x*=.12+.88*k;y=L(-U.sightY,y,.12+.88*k);rx*=k;ry*=k;rz*=k}
+    const r=this.rig;r.position.set(x,y,z);r.rotation.set(rx,ry,rz,'YXZ');r.updateMatrix();const hide=g.scope&&s.ads>.95;if(g.scope)this.look(U,s.ads);r.visible=!hide&&this.away<1;this.arms.g.visible=!hide;
     this.mfT-=dt;this.mfg.visible=this.mfT>0;this.fl.intensity=this.mfT>0?1.6:0;this.fl.position.set(x,y+.05,z-U.muzzle-.05);if(U.dot)U.dot.material.opacity=.35+.65*a;
     if(!hide){
       let h=null;for(const[n,t]of seq){if(h&&t<=0)continue;const q=n==='fore'?this.spot('fore',U,g):this.spot(n,U,g);if(n==='fore'&&this.pumpZ)q[0]=[q[0][0],q[0][1],q[0][2]+this.pumpZ];const p=this.place(q);h=h?mixH(h,p,t):p}

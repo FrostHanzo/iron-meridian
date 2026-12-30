@@ -33,7 +33,7 @@ function lost(p){if(NET.cl){if(p===NET.up0){const was=NET.st;stop();say('off',wa
 // the lobby everyone sees
 export const people=()=>NET.host?[{name:NET.name,host:1},...friends().map(p=>({name:p.name,rid:p.rid}))]:NET.lobby?NET.lobby.people:[];
 export const friends=()=>[...NET.peers.values()].filter(p=>p.ok&&!p.gone);
-let sel0={};export function share(sel){if(sel)sel0={map:sel.map,mode:sel.mode};if(!NET.host)return;const L=people().map(p=>({name:p.name,host:p.host}));friends().forEach((p,i)=>p.send({t:'lob',people:L,you:i+1,split:NET.split,playing:NET.playing,...sel0}))}
+let sel0={};export function share(sel){if(sel)sel0={map:sel.map,mode:sel.mode,rules:sel.rules||{}};if(!NET.host)return;const L=people().map(p=>({name:p.name,host:p.host}));friends().forEach((p,i)=>p.send({t:'lob',people:L,you:i+1,split:NET.split,playing:NET.playing,...sel0}))}
 function got(p,m){if(NET.host){
     if(m.t==='hi'){if(p.ok)return;if(m.ver!==NET.ver){p.send({t:'no',why:'You have different versions of the game. Both of you reload it, or restart the app, to get the newest one.'});setTimeout(()=>p.end(),600);return}if(friends().length>=MAXP-1){p.send({t:'no',why:'That lobby is full.'});setTimeout(()=>p.end(),600);return}
       let n=cleanName(m.name),k=2;const b=n.slice(0,12);while(people().some(q=>q.name===n))n=b+' '+k++;p.name=n;p.ok=true;share();NET.hooks.join(p);NET.hooks.change();return}
