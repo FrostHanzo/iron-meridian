@@ -7,8 +7,8 @@ const V=()=>new THREE.Vector3(),Q=()=>new THREE.Quaternion();
 const t1=V(),t2=V(),t3=V(),t4=V(),t5=V(),t6=V(),q1=Q(),q2=Q(),q3=Q(),UP=new THREE.Vector3(0,1,0),mm=new THREE.Matrix4();
 let gltf;
 // desaturate the kit and re-dye it: team 0 field tan and olive, team 1 charcoal with a rust cast, arms dark
-const DYE=[[[.27,.245,.17],[.055,.06,.042]],[[.20,.178,.158],[.040,.037,.040]],[[.095,.09,.066],[.022,.022,.021]]];
-function dye(m,k){const u={kA:{value:new THREE.Color(...DYE[k][0])},kB:{value:new THREE.Color(...DYE[k][1])},rimC:{value:new THREE.Color(k===1?.10:.07,k===1?.07:.085,k===1?.06:.09)}};m.color.set(0xffffff);m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);const F='uniform vec3 kA,kB,rimC;vec3 dyeIt(vec3 c){float l=dot(c,vec3(.3,.59,.11));return mix(kB,kA,smoothstep(.015,.42,l))*(.72+l*.8);}\n';
+const DYE=[[[.27,.245,.17],[.055,.06,.042]],[[.20,.178,.158],[.040,.037,.040]],[[.095,.09,.066],[.022,.022,.021]],[[.30,.34,.20],[.085,.022,.018]]];
+function dye(m,k){const u={kA:{value:new THREE.Color(...DYE[k][0])},kB:{value:new THREE.Color(...DYE[k][1])},rimC:{value:k===3?new THREE.Color(.10,.20,.03):new THREE.Color(k===1?.10:.07,k===1?.07:.085,k===1?.06:.09)}};m.color.set(0xffffff);m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);const F='uniform vec3 kA,kB,rimC;vec3 dyeIt(vec3 c){float l=dot(c,vec3(.3,.59,.11));return mix(kB,kA,smoothstep(.015,.42,l))*(.72+l*.8);}\n';
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+F).replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb=dyeIt(diffuseColor.rgb);').replace('#include <emissivemap_fragment>','totalEmissiveRadiance*=diffuseColor.rgb;').replace('#include <opaque_fragment>','{float f=1.-clamp(dot(normalize(normal),normalize(vViewPosition)),0.,1.);outgoingLight+=rimC*pow(f,3.)*(totalEmissiveRadiance*6.+.12);}\n#include <opaque_fragment>')};m.customProgramCacheKey=()=>'dye'}
 export async function loadSoldier(){const t=atob((await import('./soldier-data.js')).default),u=new Uint8Array(t.length);for(let i=0;i<u.length;i++)u[i]=t.charCodeAt(i);
   // plain <img> decoding: the bitmap path fetches blob: URLs, which a strict page policy blocks
@@ -42,7 +42,7 @@ const lods={};export const lodGun=(id,atts,camo)=>{const k=id+(atts||[]).join()+
 export class SoldierView{
   constructor(scene,tint,shared){
     this.root=clone(gltf.scene);this.B=bones(this.root);this.group=new THREE.Group();this.group.add(this.root);scene.add(this.group);
-    this.mats=[];this.root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;const m=o.material.clone();m.metalness=.05;m.roughness=.82;if(m.map){m.map.anisotropy=8;dye(m,tint);m.emissive=new THREE.Color(0);m.emissiveMap=m.map}else{m.color.set(0x151a1c);m.roughness=.2;m.metalness=.6}o.material=m;this.mats.push(m)}});
+    this.mats=[];this.root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;const m=o.material.clone();m.metalness=.05;m.roughness=.82;if(m.map){m.map.anisotropy=8;dye(m,tint);m.emissive=new THREE.Color(0);m.emissiveMap=m.map}else{m.color.set(0x151a1c);m.roughness=.2;m.metalness=.6;if(tint===3){m.emissive=new THREE.Color(.75,1,.1);m.emissiveIntensity=1.3}}o.material=m;this.mats.push(m)}});
     for(const k in this.B)this.B[k].userData.r=this.B[k].quaternion.clone();this.hipR=this.B.Hips.position.clone();
     this.mix=new THREE.AnimationMixer(this.root);const A=n=>{const a=this.mix.clipAction(gltf.animations.find(c=>c.name===n));a.play();a.setEffectiveWeight(0);return a};this.idle=A('Idle');this.walk=A('Walk');this.run=A('Run');this.idle.setEffectiveWeight(1);
     this.by=0;this.sm=0;this.cr=0;this.pr=0;this.rag=null;this.hold=new THREE.Group();scene.add(this.hold);this.wep='';this.light=0;this.kick=0;this.spr=0;this.flash=new THREE.Vector3();this.scene=scene;
