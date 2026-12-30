@@ -4,10 +4,11 @@ import {cfg,load,save} from './input.js';
 
 // ---- player level ----
 const xp=load('im_xp',{x:0});if(typeof xp.x!=='number'||!(xp.x>=0))xp.x=0;
-export const MAXL=55,MAXP=10,need=l=>800+(l-1)*150; // XP from level l to the next
+export const MAXL=55,MAXP=10,need=l=>l<MAXL?800+(l-1)*150:5000; // XP from level l to the next
 export const TOP=Array.from({length:MAXL-1},(_,i)=>need(i+1)).reduce((a,b)=>a+b,0);
-export const rankOf=x=>{let l=1;while(l<MAXL&&x>=need(l)){x-=need(l);l++}return{l,p:l>=MAXL?1:x/need(l),in:x,of:need(l)}};
-const S=Object.assign({v:0,open:{},perm:{},pt:0,pr:0,sp:0,g:{},s:{},ch:{},card:'',seen:0},load('im_prog'));
+// after the last prestige there is no top level any more
+export const rankOf=(x,on=S.pr>=MAXP)=>{let l=1;while((on||l<MAXL)&&x>=need(l)){x-=need(l);l++}const max=!on&&l>=MAXL;return{l,max,p:max?1:x/need(l),in:x,of:need(l)}};
+const NEW=()=>({v:0,open:{},perm:{},pt:0,pr:0,sp:0,g:{},s:{},ch:{},card:'',seen:0,tc:null}),S=Object.assign(NEW(),load('im_prog'));
 export const total=()=>xp.x,rank=()=>rankOf(xp.x),prestige=()=>S.pr,stats=()=>S.s,everything=()=>cfg.unl==='all';
 let dirty=0;export const flush=()=>{dirty=0;save('im_prog',S);save('im_xp',xp)};
 addEventListener('pagehide',()=>{if(dirty)flush()});
@@ -23,11 +24,23 @@ const SRC={g:GUNS,p:PERKS,w:WILD,l:LETH,t:TACT,k:STREAKS},WHAT={g:'Weapon',p:'Pe
 export const nameOf=(k,id)=>SRC[k][id].name||SRC[k][id].n,whatOf=k=>WHAT[k];
 export const reqOf=(k,id)=>REQ[k]&&REQ[k][id]||0,key=(k,id)=>k+':'+id;
 export const has=(k,id)=>everything()||!reqOf(k,id)||!!S.open[key(k,id)]||!!S.perm[key(k,id)];
-const START=3;export const tokens=()=>Math.max(0,START+rank().l-1-S.sp);
+const START=3;const left=()=>Object.keys(REQ).reduce((n,k)=>n+Object.keys(REQ[k]).filter(id=>!S.open[key(k,id)]&&!S.perm[key(k,id)]).length,0);
+// never more tokens than there are things left to spend them on
+export const tokens=()=>Math.max(0,Math.min(START+rank().l-1-S.sp,left()));
 export const locked=()=>Object.keys(REQ).flatMap(k=>Object.keys(REQ[k]).map(id=>[k,id,REQ[k][id]])).sort((a,b)=>a[2]-b[2]);
 export function buy(k,id){if(has(k,id)||rank().l<reqOf(k,id)||tokens()<1)return false;S.open[key(k,id)]=1;S.sp++;flush();return true}
 export function keep(k,id){if(S.pt<1||S.perm[key(k,id)])return false;S.perm[key(k,id)]=1;S.pt--;flush();return true}
 export const permOf=(k,id)=>!!S.perm[key(k,id)],permLeft=()=>S.pt;
+export const master=()=>S.pr>=MAXP;
+// ---- name colours: one at master level 100 and another every 100 levels after it, without end ----
+const HUE=['#ffd24a','#7cf08a','#6aa8ff','#c79bff','#ff8ad0','#ffa04a','#3ff0d0','#ff6a6a','#f4f7ff'],HN=['Gold','Green','Blue','Violet','Pink','Orange','Turquoise','Red','Silver'];
+export const tier=()=>master()?Math.floor(rank().l/100):0;
+export const colorOf=t=>{if(!t)return null;if(t<=9)return{n:HN[t-1],c:HUE[t-1]};if(t===10)return{n:'Rainbow',g:'linear-gradient(90deg,#ff6a6a,#ffa04a,#ffd24a,#7cf08a,#6aa8ff,#c79bff)'};const i=t-11,a=i%9,b=(a+1+Math.floor(i/9)%8)%9;return{n:`${HN[a]} and ${HN[b].toLowerCase()}`,g:`linear-gradient(90deg,${HUE[a]} 20%,${HUE[b]} 80%)`}};
+export const color=()=>{const t=tier();return S.tc===null||S.tc===undefined?t:Math.min(t,S.tc)},setColor=t=>{S.tc=t===tier()?null:t;flush()};
+// ---- starting over. The old save is kept so it can be brought back ----
+export function reset(P){save('im_reset',{xp:xp.x,S:JSON.parse(JSON.stringify(S)),P:JSON.parse(JSON.stringify(P))});for(const k in S)delete S[k];Object.assign(S,NEW());xp.x=0;news=[];flush()}
+export const oldSave=()=>{const o=load('im_reset',null);return o&&o.S&&o.P?o:null};
+export function undoReset(){const o=oldSave();if(!o)return null;for(const k in S)delete S[k];Object.assign(S,NEW(),o.S);xp.x=o.xp;flush();try{localStorage.removeItem('im_reset')}catch(e){}return o.P}
 export const canPrestige=()=>rank().l>=MAXL&&S.pr<MAXP;
 export function doPrestige(){if(!canPrestige())return false;S.pr++;S.pt++;S.sp=0;xp.x=0;for(const k in S.open)if(/^[gpwltk]:/.test(k))delete S.open[k];flush();return true}
 
@@ -67,7 +80,7 @@ export const card=()=>S.card,setCard=id=>{S.card=id;flush()},hasCard=id=>!id||ev
 // ---- telling the player ----
 let say=()=>{};export const onNews=f=>{say=f};export let news=[];
 const tell=(kind,a,b,ic)=>{news.push({kind,a,b,ic});say({kind,a,b,ic})};
-export function add(n){if(!(n>0))return;const a=rank().l;xp.x=Math.min(TOP,xp.x+Math.round(n));dirty=1;const b=rank().l;for(let l=a+1;l<=b;l++){const L=locked().filter(q=>q[2]===l&&!has(q[0],q[1])).map(q=>nameOf(q[0],q[1]));tell('lvl',`Level ${l}`,everything()?'':L.length?`1 unlock token. New: ${L.join(', ')}`:'1 unlock token',l)}if(b>a){if(b===MAXL&&S.pr<MAXP)tell('pr','Prestige ready','Open Barracks to start over with an emblem');flush()}}
+export function add(n){if(!(n>0))return;const a=rank().l;xp.x=master()?xp.x+Math.round(n):Math.min(TOP,xp.x+Math.round(n));dirty=1;const b=rank().l;for(let l=a+1;l<=b;l++){const L=locked().filter(q=>q[2]===l&&!has(q[0],q[1])).map(q=>nameOf(q[0],q[1]));tell('lvl',`Level ${l}`,everything()||!left()?'':L.length?`1 unlock token. New: ${L.join(', ')}`:'1 unlock token',l);if(master()&&l%100===0)tell('tag',`${colorOf(l/100).n} name tag`,`Master level ${l}. It is on your name now`,l/100)}if(b>a){if(b===MAXL&&S.pr<MAXP)tell('pr','Prestige ready','Open Barracks to start over with a new badge');flush()}}
 function count(id,n=1){S.s[id]=(S.s[id]||0)+n;const c=CH.find(q=>q.id===id);if(!c)return;for(let t=S.ch[id]||0;t<3&&S.s[id]>=c.t[t];t=S.ch[id]){S.ch[id]=t+1;tell('ch',`${c.n} ${TIER[t]}`,`+${CXP[t].toLocaleString()} XP${t?'':' and a calling card'}`);add(CXP[t])}}
 
 // ---- the match ----

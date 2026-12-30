@@ -5,8 +5,11 @@ const SIG=()=>globalThis.__sig||{url:'wss://0.peerjs.com/peerjs',ice:[{urls:['st
 export const MAXP=8,SITE='https://frosthanzo.github.io/iron-meridian/';
 export const cleanCode=s=>String(s||'').toUpperCase().replace(/^.*JOIN=/,'').replace(/[^A-Z0-9]/g,'').slice(0,5);
 export const cleanName=s=>String(s||'').replace(/[\u0000-\u001f<>\u200b-\u200f\u202a-\u202e]/g,'').replace(/\s+/g,' ').trim().slice(0,14)||'Player';
+// the short tag and name colour somebody has earned, checked because it comes from outside
+export const cleanTag=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);
+const okTag=t=>t&&typeof t==='object'?{g:cleanTag(t.g),c:Math.max(0,Math.min(999,Math.floor(+t.c)||0))}:null;
 // st: off, opening, host, joining, in. live is true while a shared match is running.
-export const NET={on:false,host:false,cl:false,live:false,st:'off',code:'',err:'',name:'Player',ver:'1',peers:new Map(),up0:null,lobby:null,split:false,playing:false,
+export const NET={on:false,host:false,cl:false,live:false,st:'off',code:'',err:'',name:'Player',tag:null,ver:'1',peers:new Map(),up0:null,lobby:null,split:false,playing:false,
   hooks:{msg(){},bin(){},join(){},leave(){},lost(){},change(){}}};
 let ws=null,beat=0,wsId='',tok='',retry=0,gen=0;
 const say=(s,e='')=>{NET.st=s;NET.err=e;NET.hooks.change()};
@@ -31,14 +34,14 @@ class Peer{constructor(rid,out,cid){this.rid=rid;this.cid=cid||'dc_'+rnd(11).toL
 function lost(p){if(NET.cl){if(p===NET.up0){const was=NET.st;stop();say('off',was==='in'?'The host left, or the connection dropped.':'Could not connect. One of the two networks may be blocking direct connections.');NET.hooks.lost()}}
   else if(NET.peers.get(p.rid)===p){NET.peers.delete(p.rid);if(p.ok){NET.hooks.leave(p);share()}NET.hooks.change()}}
 // the lobby everyone sees
-export const people=()=>NET.host?[{name:NET.name,host:1},...friends().map(p=>({name:p.name,rid:p.rid}))]:NET.lobby?NET.lobby.people:[];
+export const people=()=>NET.host?[{name:NET.name,host:1,tg:NET.tag},...friends().map(p=>({name:p.name,rid:p.rid,tg:p.tg}))]:NET.lobby?NET.lobby.people:[];
 export const friends=()=>[...NET.peers.values()].filter(p=>p.ok&&!p.gone);
-let sel0={};export function share(sel){if(sel)sel0={map:sel.map,mode:sel.mode,rules:sel.rules||{}};if(!NET.host)return;const L=people().map(p=>({name:p.name,host:p.host}));friends().forEach((p,i)=>p.send({t:'lob',people:L,you:i+1,split:NET.split,playing:NET.playing,...sel0}))}
+let sel0={};export function share(sel){if(sel)sel0={map:sel.map,mode:sel.mode,rules:sel.rules||{}};if(!NET.host)return;const L=people().map(p=>({name:p.name,host:p.host,tg:p.tg}));friends().forEach((p,i)=>p.send({t:'lob',people:L,you:i+1,split:NET.split,playing:NET.playing,...sel0}))}
 function got(p,m){if(NET.host){
     if(m.t==='hi'){if(p.ok)return;if(m.ver!==NET.ver){p.send({t:'no',why:'You have different versions of the game. Both of you reload it, or restart the app, to get the newest one.'});setTimeout(()=>p.end(),600);return}if(friends().length>=MAXP-1){p.send({t:'no',why:'That lobby is full.'});setTimeout(()=>p.end(),600);return}
-      let n=cleanName(m.name),k=2;const b=n.slice(0,12);while(people().some(q=>q.name===n))n=b+' '+k++;p.name=n;p.ok=true;share();NET.hooks.join(p);NET.hooks.change();return}
-    if(!p.ok)return}
-  else{if(m.t==='lob'){NET.lobby=m;if(NET.st!=='in')say('in');else NET.hooks.change();return}if(m.t==='no'){const w=m.why;stop();say('off',String(w).slice(0,160));NET.hooks.lost();return}}
+      let n=cleanName(m.name),k=2;const b=n.slice(0,12);while(people().some(q=>q.name===n))n=b+' '+k++;p.name=n;p.tg=okTag(m.tg);p.ok=true;share();NET.hooks.join(p);NET.hooks.change();return}
+    if(!p.ok)return;if(m.t==='tag'){p.tg=okTag(m.tg);share();NET.hooks.change();return}}
+  else{if(m.t==='lob'){if(Array.isArray(m.people))for(const q of m.people)q.tg=okTag(q.tg);NET.lobby=m;if(NET.st!=='in')say('in');else NET.hooks.change();return}if(m.t==='no'){const w=m.why;stop();say('off',String(w).slice(0,160));NET.hooks.lost();return}}
   NET.hooks.msg(p,m)}
 const CANT='Could not reach the online service. If you are playing inside Claude, use the website or the Windows app instead.';
 export function host(name){stop();const g=++gen;NET.name=cleanName(name);NET.on=NET.host=true;tok=rnd(10);let tries=0;const open=()=>{NET.code=rnd(5);dial(PRE+NET.code,on,fail)};
@@ -47,7 +50,8 @@ export function host(name){stop();const g=++gen;NET.name=cleanName(name);NET.on=
   say('opening');open()}
 export function join(code,name){code=cleanCode(code);if(code.length!==5){say('off','A code is five letters and numbers.');return}stop();const g=++gen;NET.name=cleanName(name);NET.on=NET.cl=true;NET.code=code;tok=rnd(10);const hid=PRE+code;let p=null;
   const fail=()=>{if(g===gen){stop();say('off',CANT)}};say('joining');
-  dial('im'+rnd(14),(k,m)=>{if(k==='open'){p=NET.up0=new Peer(hid,1);p.onopen=()=>p.send({t:'hi',name:NET.name,ver:NET.ver});setTimeout(()=>{if(g===gen&&NET.st==='joining')p.end()},22000)}else if(k==='EXPIRE'&&!(p&&p.open)){stop();say('off','No lobby has that code. Check it with your friend, and make sure they are still hosting.')}else if((k==='ANSWER'||k==='CANDIDATE')&&p&&m.src===hid)p.take(k,m.payload)},fail)}
+  dial('im'+rnd(14),(k,m)=>{if(k==='open'){p=NET.up0=new Peer(hid,1);p.onopen=()=>p.send({t:'hi',name:NET.name,ver:NET.ver,tg:NET.tag});setTimeout(()=>{if(g===gen&&NET.st==='joining')p.end()},22000)}else if(k==='EXPIRE'&&!(p&&p.open)){stop();say('off','No lobby has that code. Check it with your friend, and make sure they are still hosting.')}else if((k==='ANSWER'||k==='CANDIDATE')&&p&&m.src===hid)p.take(k,m.payload)},fail)}
+export function setTag(t){if(NET.tag&&NET.tag.g===t.g&&NET.tag.c===t.c)return;NET.tag=t;if(NET.host)share();else if(NET.st==='in'&&NET.up0)NET.up0.send({t:'tag',tg:t})}
 export function stop(){gen++;clearInterval(beat);const w=ws;ws=null;if(w){w.onclose=null;try{w.close()}catch(_){}}const P=[...NET.peers.values(),NET.up0].filter(Boolean);NET.peers.clear();NET.up0=null;for(const p of P){p.gone=true;p.open=false;try{p.pc.close()}catch(_){}}NET.on=NET.host=NET.cl=NET.live=NET.playing=false;NET.code='';NET.lobby=null;NET.st='off';NET.err=''}
 export const leave=()=>{stop();say('off')};
 export const kick=rid=>{const p=NET.peers.get(rid);if(p){p.send({t:'no',why:'The host removed you from the lobby.'});setTimeout(()=>p.end(),300)}};

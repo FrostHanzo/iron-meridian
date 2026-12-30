@@ -9,7 +9,7 @@ Created by Matthew Dornick. © 2026 Matthew Dornick. All rights reserved.
 5. Scorestreaks: press 3, 4 or 5, or D-pad right. Most are called in on a tablet. Supply drops need a marker thrown
    (click), and turrets are set down where you point (click). Swap weapon puts one away unused. Dying does not lose it.
 6. You level up as you play. Each level gives a token for a gun, perk, wildcard or streak, guns level up on their own,
-   and Barracks shows it all. To have everything open, go to Options, Picture and sound, Unlocks.
+   and Barracks shows it all, with your name tag and a way to reset. After prestige 10 your level never stops. To have everything open, go to Options, Picture and sound, Unlocks.
 
 Playing with friends (needs internet): choose Play with friends, then Host a match, and send your friends the code.
 They choose Play with friends, type the code and press Join match. Up to 8 of you can play and bots fill the rest.
