@@ -3,7 +3,12 @@ Created by Matthew Dornick. © 2026 Matthew Dornick. All rights reserved.
 
 1. Unzip the whole folder first. Don't open the game from inside the zip.
 2. Double-click index.html. It opens in your web browser (Chrome or Edge work best).
-3. No internet needed. Play with a mouse and keyboard, or plug in a controller and press a button.
+3. No internet needed to play against bots. Play with a mouse and keyboard, or plug in a controller and press a button.
    Controls are under Settings and can be changed there.
+
+Playing with friends (needs internet): choose Play with friends, then Host a match, and send your friends the code.
+They choose Play with friends, type the code and press Join match. Up to 8 of you can play and bots fill the rest.
+The host's computer runs the match, so it ends if the host leaves. Players connect straight to each other, which means
+your computers can see each other's internet address. Only share codes with people you know.
 
 Your classes, level and settings are saved in the browser you play in.

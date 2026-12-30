@@ -1,0 +1,6 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Connection check</title><body><pre id="o">starting</pre><script type="module">
+import {NET,host,join,friends} from './src/js/net.js';const q=new URLSearchParams(location.search),o=document.getElementById('o'),t0=performance.now(),log=s=>{o.textContent+='\n'+((performance.now()-t0)/1000).toFixed(1)+'s '+s};
+const j=q.get('j');let made=false;NET.hooks.change=()=>{log('state '+NET.st+' '+NET.code+' '+(NET.err||'')+' friends '+friends().length);if(!j&&NET.st==='host'&&!made){made=true;const f=document.createElement('iframe');f.width=560;f.height=260;f.src='check.html?j='+NET.code;document.body.append(f)}};
+NET.hooks.msg=(p,m)=>{log('got '+JSON.stringify(m));if(m.t==='ping')p.send({t:'pong'})};NET.hooks.join=async p=>{p.send({t:'ping'});p.fast(new ArrayBuffer(300));setTimeout(async()=>{for(const s of(await p.pc.getStats()).values())if(s.type==='candidate-pair'&&s.nominated)log('pair '+s.state+' rtt '+s.currentRoundTripTime);const L=[];for(const s of(await p.pc.getStats()).values())if(s.type==='local-candidate')L.push(s.candidateType+'/'+s.protocol);log('candidates '+L.join(' '))},2500)};NET.hooks.bin=(p,b)=>log('fast packet '+b.byteLength+' bytes');
+j?join(j,'Guest'):host('Host');
+</script>
