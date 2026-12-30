@@ -75,12 +75,13 @@ export class ViewModel{
     else this.ht={};
     if(s.first!=null&&s.reload==null&&g.cls!=='Streak'){const t=s.first,c=seg(t,.44,.58),d=seg(t,.64,.69),w=seg(t,.24,.40)*(1-seg(t,.78,.96));rz-=.34*w;rx+=.12*w;ry+=.12*w;y+=.03*w;x-=.03*w;bz=Math.max(bz,(P?.034:.052)*c*(1-d));seq.push(['rack',seg(t,.22,.40)]);seq.push(['fore',seg(t,.76,.95)]);hit('f',t,.65,()=>{k.vz-=.35;k.vr-=1.2})}
     if(this.gid==='reaper'){if(s.firing)this.spinV=26;this.spinV=(this.spinV||0)*Math.exp(-dt*1.8);bo.rotation.z+=this.spinV*dt}
-    let rb=0;U.pump&&(U.pump.position.z=0);
-    if(s.bolt!=null&&s.bolt<1){const t=s.bolt;if(U.pump){const q=seg(t,.18,.40)*(1-seg(t,.48,.72));U.pump.position.z=q*.085;rx+=q*.06;rz-=q*.07;y-=q*.006;this.pumpZ=q*.085}
+    let rb=0;U.pump&&(U.pump.position.z=0);U.lever&&(U.lever.rotation.x=0);
+    if(s.bolt!=null&&s.bolt<1){const t=s.bolt;if(U.lever){const q=seg(t,.16,.38)*(1-seg(t,.46,.70));U.lever.rotation.x=-q*1.05;rx+=q*.16;rz-=q*.12;y-=q*.008;hit('sb',t,.68,()=>{k.vr+=1})}else if(U.pump){const q=seg(t,.18,.40)*(1-seg(t,.48,.72));U.pump.position.z=q*.085;rx+=q*.06;rz-=q*.07;y-=q*.006;this.pumpZ=q*.085}
       else if(g.cls==='Sniper'&&g.bolt){const u=seg(t,.10,.24)*(1-seg(t,.74,.92)),q=seg(t,.30,.45)*(1-seg(t,.54,.70));bz=q*.085;rb=seg(t,.08,.24)*(1-seg(t,.76,.92));rz-=u*.16*(1-a*.6);rx+=u*.06+q*.03;x-=.012*u;hit('sb',t,.70,()=>{k.vr+=1})}}else this.pumpZ=0;
     bo.position.z=this.gid==='reaper'?0:bz;if(this.gid==='reaper'){const q=.04;bo.position.x=Math.sin(bo.rotation.z)*q;bo.position.y=q-Math.cos(bo.rotation.z)*q}
     // recoil springs
     x+=k.y*.012;y+=k.p*.0036;z+=k.z*.95;rx+=k.p*.052+k.z*.12*(1-a*.7);ry+=k.y*.025;rz+=k.r*.022;
+    if(s.slide>.01){const q=s.slide*(1-a*.8);rz-=.20*q;ry+=.10*q;y+=.014*q;x-=.012*q;rx+=.05*q}
     // knife and throw: the gun drops away, the left arm does the work
     const M=s.melee||0,N=s.nade&&s.nade.t>=0?s.nade:null,ml=M?seg(M,0,.10)*(1-seg(M,.52,.90)):0,dn=ml;
     if(N)this.hold(N.k);this.away=clamp(this.away+(N&&N.t<GT[N.k].end?dt/.11:-dt/.17),0,1);{const w=N?this.away*this.away:S(this.away);x+=w*.17;y-=w*.40;z+=w*.05;rx+=w*.45;rz-=w*.55}x+=dn*.075;y-=dn*.105;z+=dn*.03;rx-=dn*.22;rz-=dn*.42;ry-=dn*.12;
