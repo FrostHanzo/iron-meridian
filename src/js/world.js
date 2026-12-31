@@ -130,6 +130,7 @@ export class World{
     const w=nu+1;for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=b+j*w+i;P.i.push(a,a+1,a+w,a+1,a+w+1,a+w)}
   }
   V(x0,y0,z0,x1,y1,z1,mat,tint=0xffffff,noBottom){
+    if(x0>x1)[x0,x1]=[x1,x0];if(y0>y1)[y0,y1]=[y1,y0];if(z0>z1)[z0,z1]=[z1,z0]; // a box given back to front would be drawn inside out
     if(this.s<0){[x0,x1]=[-x1,-x0];[z0,z1]=[-z1,-z0]}
     if(mat==='water'&&y0<.05)(this.wet=this.wet||[]).push([Math.min(x0,x1),Math.min(z0,z1),Math.max(x0,x1),Math.max(z0,z1)]);if(mat==='water'&&y0<.05)(this.level=this.level||[]).push([Math.min(x0,x1)-.4,Math.min(z0,z1)-.4,Math.max(x0,x1)+.4,Math.max(z0,z1)+.4]);
     if(y0>2.2&&y0<6.5&&mat!=='plain'&&mat!=='emit'&&Math.abs(x1-x0)*Math.abs(z1-z0)>.9&&Math.min(x0,x1)>this.x0&&Math.max(x0,x1)<this.x1&&Math.min(z0,z1)>this.z0&&Math.max(z0,z1)<this.z1)(this.level=this.level||[]).push([Math.min(x0,x1)-.5,Math.min(z0,z1)-.5,Math.max(x0,x1)+.5,Math.max(z0,z1)+.5]);
@@ -155,8 +156,8 @@ export class World{
     for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const m=q+j*(nu+1)+i;P.i.push(m,m+1,m+nu+2,m,m+nu+2,m+nu+1)}}
   // hip or gable roof over a rectangle, with eaves, soffit, fascia, ridge and gutters
   roof(x0,z0,x1,z1,Y,o={}){const ax=o.ax||(x1-x0>=z1-z0?'x':'z'),ov=o.ov??.55,mat=o.mat||'roof',tint=o.tint??0xffffff,X=ax==='x',W=(X?z1-z0:x1-x0)/2+ov,h=(o.pitch||.5)*W,c=X?(z0+z1)/2:(x0+x1)/2,a0=(X?x0:z0)-ov,a1=(X?x1:z1)+ov,hip=o.hip?Math.min(W*.95,(a1-a0)/2-.1):0,p=(a,y,w)=>X?[a,y,c+w]:[c-w,y,a],y0=Y-.02,y1=Y+h,t=.13,fa=o.fascia??0xb8b0a0;
-    for(const s of[-1,1]){const A=s>0?a0:a1,B=s>0?a1:a0,HA=s>0?hip:-hip;this.quad(p(A,y0+t,s*W),p(B,y0+t,s*W),p(B-HA,y1+t,0),p(A+HA,y1+t,0),mat,tint);this.quad(p(A,y0,s*W),p(B,y0,s*W),p(B,y0+t,s*W),p(A,y0+t,s*W),'plain',fa);this.quad(p(B,y0-.01,s*W),p(A,y0-.01,s*W),p(A,y0-.01,s*(W-ov-.05)),p(B,y0-.01,s*(W-ov-.05)),'plain',fa);
-      const E=s>0?a1:a0;if(hip){this.quad(p(E,y0+t,s*W),p(E,y0+t,-s*W),p(E-s*hip,y1+t,0),p(E-s*hip,y1+t,0),mat,tint);this.quad(p(E,y0,s*W),p(E,y0,-s*W),p(E,y0+t,-s*W),p(E,y0+t,s*W),'plain',fa);const q=ov+.05;this.quad(p(E,y0-.01,-s*W),p(E,y0-.01,s*W),p(E-s*q,y0-.01,s*W),p(E-s*q,y0-.01,-s*W),'plain',fa)}
+    for(const s of[-1,1]){const A=s>0?a0:a1,B=s>0?a1:a0,HA=s>0?hip:-hip;this.quad(p(A,y0+t,s*W),p(B,y0+t,s*W),p(B-HA,y1+t,0),p(A+HA,y1+t,0),mat,tint);this.quad(p(B,y0+t-.03,s*W),p(A,y0+t-.03,s*W),p(A+HA,y1+t-.03,0),p(B-HA,y1+t-.03,0),'plain',fa);this.quad(p(A,y0,s*W),p(B,y0,s*W),p(B,y0+t,s*W),p(A,y0+t,s*W),'plain',fa);this.quad(p(B,y0-.01,s*W),p(A,y0-.01,s*W),p(A,y0-.01,s*(W-ov-.05)),p(B,y0-.01,s*(W-ov-.05)),'plain',fa);
+      const E=s>0?a1:a0;if(hip){this.quad(p(E,y0+t,s*W),p(E,y0+t,-s*W),p(E-s*hip,y1+t,0),p(E-s*hip,y1+t,0),mat,tint);this.quad(p(E,y0+t-.03,-s*W),p(E,y0+t-.03,s*W),p(E-s*hip,y1+t-.03,0),p(E-s*hip,y1+t-.03,0),'plain',fa);this.quad(p(E,y0,s*W),p(E,y0,-s*W),p(E,y0+t,-s*W),p(E,y0+t,s*W),'plain',fa);const q=ov+.05;this.quad(p(E,y0-.01,-s*W),p(E,y0-.01,s*W),p(E-s*q,y0-.01,s*W),p(E-s*q,y0-.01,-s*W),'plain',fa)}
       else{const g=E-s*(ov-.02),w=W-ov,hh=h*w/W;this.quad(p(g,Y,s*w),p(g,Y,-s*w),p(g,Y+hh,0),p(g,Y+hh,0),o.wall||'plaster',o.wt??0xffffff);for(const k of[-1,1]){const lo=[p(E,y0,s*k*W),p(E,y1,0),p(E,y1+t+.06,0),p(E,y0+t+.06,s*k*W)];k>0?this.quad(...lo,'plain',fa):this.quad(lo[1],lo[0],lo[3],lo[2],'plain',fa);const u=[p(E,y0,s*k*W),p(E,y1,0),p(g,y1,0),p(g,y0,s*k*W)];this.quad(...(k*1>0?[u[1],u[0],u[3],u[2]]:u),'plain',fa)}}
       const G=new THREE.CylinderGeometry(.07,.07,B>A?B-A:A-B,8);this.G(G,'paint',0x8d8f88,...(X?[(A+B)/2,y0+.06,c+s*(W+.06)]:[c-s*(W+.06),y0+.06,(A+B)/2]),0,1,1,1,X?0:Math.PI/2,X?Math.PI/2:0)}
     const L=a1-a0-2*hip;if(L>.2){const G=new THREE.CylinderGeometry(.11,.11,L,8);this.G(G,mat,tint,...(X?[(a0+a1)/2,y1+t,c]:[c,y1+t,(a0+a1)/2]),0,1,1,1,X?0:Math.PI/2,X?Math.PI/2:0)}
@@ -164,10 +165,12 @@ export class World{
   B(x0,y0,z0,x1,y1,z1,mat,tint,pen=0){this.V(x0,y0,z0,x1,y1,z1,mat,tint);return this.col(x0,y0,z0,x1,y1,z1,mat,pen)}
   G(geo,mat,tint,x,y,z,ry=0,sx=1,sy=sx,sz=sx,rx=0,rz=0){
     if(this.s<0){x=-x;z=-z;ry+=Math.PI}
-    const g=geo.index?geo:geo,m=new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz,'YXZ')),new THREE.Vector3(sx,sy,sz)),nm=new THREE.Matrix3().getNormalMatrix(m);
-    const P=this.part(mat),b=P.p.length/3,v=new THREE.Vector3(),c=hex(tint),A=g.attributes;
-    for(let i=0;i<A.position.count;i++){v.fromBufferAttribute(A.position,i).applyMatrix4(m);P.p.push(v.x,v.y,v.z);v.fromBufferAttribute(A.normal,i).applyMatrix3(nm).normalize();P.n.push(v.x,v.y,v.z);P.c.push(...c);if(A.uv)mat==='leaf'?P.u.push(A.uv.getX(i),A.uv.getY(i)):P.u.push(A.uv.getX(i)*Math.max(1,sx*.6),A.uv.getY(i)*Math.max(1,sy*.4));else P.u.push(0,0)}
-    if(g.index)for(let i=0;i<g.index.count;i++)P.i.push(g.index.getX(i)+b);else for(let i=0;i<A.position.count;i++)P.i.push(i+b);
+    const g=geo,m=new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz,'YXZ')),new THREE.Vector3(sx,sy,sz)),nm=new THREE.Matrix3().getNormalMatrix(m);
+    const P=this.part(mat),v=new THREE.Vector3(),c=hex(tint),A=g.attributes,k=mat==='leaf'||mat==='glass'||mat==='water'?FACE0:faces(g),mir=sx*sy*sz<0,n=g.index?g.index.count:A.position.count,I=g.index?i=>g.index.getX(i):i=>i;
+    // once as it is, and once more facing the other way when you could look in through an open side
+    for(const back of k.two?[0,1]:[0]){const b=P.p.length/3,nf=(k.neg?-1:1)*(back?-1:1);
+      for(let i=0;i<A.position.count;i++){v.fromBufferAttribute(A.position,i).applyMatrix4(m);P.p.push(v.x,v.y,v.z);v.fromBufferAttribute(A.normal,i).applyMatrix3(nm).normalize().multiplyScalar(nf);P.n.push(v.x,v.y,v.z);P.c.push(...c);if(A.uv)mat==='leaf'?P.u.push(A.uv.getX(i),A.uv.getY(i)):P.u.push(A.uv.getX(i)*Math.max(1,sx*.6),A.uv.getY(i)*Math.max(1,sy*.4));else P.u.push(0,0)}
+      if(!!back!==(k.flip!==mir))for(let i=0;i<n;i+=3)P.i.push(I(i)+b,I(i+2)+b,I(i+1)+b);else for(let i=0;i<n;i++)P.i.push(I(i)+b)}
   }
   sym(f){f();this.s=-1;f();this.s=1}
   // wall along 'x' or 'z' at constant c, from a to b, with openings [from,to,y0,y1]
@@ -408,6 +411,14 @@ export class World{
     return null}
 }
 
+// which way round a shape was built: inside out, normals against the faces, or open so that its inside can be seen
+const FACE0={two:false,flip:false,neg:false},FACE=new WeakMap(),SOLID={BoxGeometry:1,TubeGeometry:1,IcosahedronGeometry:1,PlaneGeometry:1,CircleGeometry:1,RingGeometry:1,ShapeGeometry:1};
+function faces(g){if(SOLID[g.type])return FACE0;let r=FACE.get(g);if(r)return r;const p=g.attributes.position.array,q=g.attributes.normal.array,ix=g.index,N=ix?ix.count:p.length/3;r=FACE0;
+  if(N<9000){const id=new Map(),K=new Int32Array(p.length/3),E=new Map();let cx=0,cy=0,cz=0;for(let i=0;i<p.length;i+=3){cx+=p[i];cy+=p[i+1];cz+=p[i+2];const k=Math.round(p[i]*4000)+','+Math.round(p[i+1]*4000)+','+Math.round(p[i+2]*4000);let n=id.get(k);if(n===undefined)id.set(k,n=id.size);K[i/3]=n}const M=p.length/3;cx/=M;cy/=M;cz/=M;let vol=0,abs=0,agree=0,flat=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(let i=0;i<p.length;i++){const a=i%3;flat[a]=Math.min(flat[a],p[i]);flat[a+3]=Math.max(flat[a+3],p[i])}
+    for(let i=0;i<N;i+=3){const a=ix?ix.getX(i):i,b=ix?ix.getX(i+1):i+1,c=ix?ix.getX(i+2):i+2,A=K[a],B=K[b],C=K[c];if(A===B||B===C||A===C)continue;const e=p[b*3]-p[a*3],f=p[b*3+1]-p[a*3+1],h=p[b*3+2]-p[a*3+2],u=p[c*3]-p[a*3],v=p[c*3+1]-p[a*3+1],w=p[c*3+2]-p[a*3+2],X=f*w-h*v,Y=h*u-e*w,Z=e*v-f*u,d=X*(p[a*3]-cx)+Y*(p[a*3+1]-cy)+Z*(p[a*3+2]-cz);vol+=d;abs+=Math.abs(d);agree+=X*q[a*3]+Y*q[a*3+1]+Z*q[a*3+2]>0?1:-1;for(const[s,t]of[[A,B],[B,C],[C,A]]){const k=s*65536+t;E.set(k,(E.get(k)||0)+1)}}
+    let open=0;for(const[k,n]of E){const s=Math.floor(k/65536),t=k%65536;open+=Math.max(0,n-(E.get(t*65536+s)||0))}const thin=Math.min(flat[3]-flat[0],flat[4]-flat[1],flat[5]-flat[2])<1e-4;
+    if(!thin){const two=open>2,flip=!two&&vol<0;r={two,flip,neg:agree<0!==flip}}}
+  FACE.set(g,r);return r}
 function spray(n,size,u0,v0){const p=[],N=[],u=[],ix=[];let s=3;const r=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<n;i++){const y=1-2*(i+.5)/n,a=i*2.39996,c=Math.sqrt(1-y*y),R=.62+.42*r(),d=[c*Math.cos(a),y,c*Math.sin(a)],o=d.map(v=>v*R);const t=[r()-.5,r()-.5,r()-.5],k=(q,w)=>[q[1]*w[2]-q[2]*w[1],q[2]*w[0]-q[0]*w[2],q[0]*w[1]-q[1]*w[0]],nm=q=>{const l=Math.hypot(...q)||1;return q.map(v=>v/l)},f=nm(d.map((v,i)=>v+t[i]*1.3)),A=nm(k(f,[t[1],t[2]+.3,t[0]])),B=k(f,A),z=size*(.75+r()*.5),b=i*4;
     for(const[e,g,U,V]of[[-1,-1,0,0],[1,-1,1,0],[1,1,1,1],[-1,1,0,1]]){p.push(...o.map((v,i)=>v+(A[i]*e+B[i]*g)*z));N.push(...d);u.push(u0+U*.5,v0+V*.5)}ix.push(b,b+1,b+2,b,b+2,b+3)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setIndex(ix);return g}
