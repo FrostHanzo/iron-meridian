@@ -16,6 +16,7 @@ Created by Matthew Dornick. © 2026 Matthew Dornick. All rights reserved.
    you put on in Your soldier. Drops are only earned by playing. There is nothing to buy.
 9. B, N and M (D-pad up) play your hand gestures in a match. After it, the winning side's top three show their emotes,
    and the same keys switch yours. Space goes on.
+10. Crouch or go prone in a bush and bots lose sight of you. Leaves don't stop bullets, and it rustles as you move.
 
 Playing with friends (needs internet): choose Play with friends, then Host a match, and send your friends the code.
 They choose Play with friends, type the code and press Join match. Up to 8 of you can play and bots fill the rest.

@@ -38,17 +38,17 @@ const recipes={
     const e=ss(.004,.022,d2-d1),n=a(u,v);const k=.75+n*.3+q*.22;return[...mixc([92,82,68],[166*k,152*k,132*k],e),e*.75+n*.15,.88-e*.14]}},
 };
 export const TEXSCALE={concrete:4,plaster:4.6,stucco:4,siding:2.2,brick:1.7,sand:6,asphalt:5,paint:3,metal:3,wood:1.5,deck:1.8,tile:3,marble:4,roof:2.6,grass:4,snow:6,steel:4,cobble:2.6};
-Object.assign(TEXSCALE,{concrete:3.4,plaster:3.2,stucco:3,brick:1.7,sand:3.2,asphalt:4,metal:2.7,wood:2,deck:2,tile:2.4,paving:2.6,marble:3,roof:2.5,grass:2.4,snow:3.4,steel:1.6,cobble:2.2,stone:2.4,bark:1.4,panel:3,smooth:4,rock:3});
+Object.assign(TEXSCALE,{concrete:3.4,plaster:3.2,stucco:3,brick:1.7,sand:3.2,asphalt:4,metal:2.7,wood:2,deck:2,tile:2.4,paving:2.6,marble:3,roof:2.5,grass:2.4,snow:3.4,steel:1.6,cobble:2.2,stone:2.4,bark:1.4,panel:3,smooth:4,rock:3,dirt:3.6});
 const BUMP={panel:2.4,smooth:.4,stucco:1.6,siding:4,concrete:2.2,plaster:2.4,brick:4.5,sand:4,asphalt:3,paint:1.5,metal:2.4,wood:3.4,deck:2.2,tile:1.6,marble:.8,roof:6,grass:5,snow:3.5,steel:2,cobble:5};
 
 // scan, base colour, second colour, how much of it, contrast, cavity shade, roughness, bump
 const SCAN={
   concrete:['concrete',[182,180,174],[158,154,146],.30,1.15,.12,.9,2.6],plaster:['plaster',[210,205,194],[180,170,152],.40,1.15,.20,.95,2.2],stucco:['plaster',[226,222,212],[204,196,180],.35,.95,.14,.92,1.6],
-  brick:['brick',[146,84,64],[172,162,146],.75,1.15,.30,.95,1.3],stone:['stone_blocks',[160,152,136],[120,116,96],.45,1.4,.50,.95,1.2],sand:['dirt',[186,160,122],[150,126,94],.55,1.35,.30,1,1.6],asphalt:['asphalt',[92,91,88],[116,113,106],.45,1.0,.18,.95,1.5],
+  brick:['brick',[146,84,64],[172,162,146],.75,1.15,.30,.95,1.3],stone:['stone_blocks',[160,152,136],[120,116,96],.45,1.4,.50,.95,1.2],sand:['dirt',[186,160,122],[150,126,94],.55,1.35,.30,1,1.6],dirt:['dirt',[136,110,82],[104,88,62],.55,1.35,.30,1,1.6],asphalt:['asphalt',[92,91,88],[116,113,106],.45,1.0,.18,.95,1.5],
   metal:['corrugated_metal',[186,188,184],[142,112,86],.38,1.25,.45,.72,1],steel:['steel',[108,112,116],[82,78,72],.45,1.3,.2,.8,1.6],wood:['wood_planks',[196,160,118],[170,142,110],.45,.85,.22,.9,1.4],deck:['wood_floor',[192,156,114],[168,130,92],.45,.8,.18,.6,1],
   tile:['tiles',[206,202,192],[182,176,162],.4,1.1,.25,.5,1],paving:['paving',[190,184,170],[158,148,128],.4,1.0,.28,.85,1.2],marble:['marble',[226,220,208],[186,170,146],.45,1.1,.1,.42,.6],roof:['roof_tiles',[166,92,64],[118,84,66],.55,1.35,.50,.95,1],grass:['lawn',[96,106,58],[128,120,74],.55,1.1,.30,1,1.4],
   snow:['snow',[228,233,238],[214,222,232],.35,.75,.1,.9,1.6],cobble:['cobblestone',[164,152,132],[132,122,104],.5,1.1,.36,.95,1.2],bark:['bark',[104,90,72],[84,82,66],.5,1.3,.5,1,1]};
-const SZ={concrete:.004,plaster:.0025,brick:.009,stone:.02,sand:.012,asphalt:.006,metal:.018,steel:.001,wood:.006,deck:.0025,tile:.002,paving:.006,marble:.0006,roof:.05,grass:.03,snow:.03,cobble:.03,bark:.03,stucco:.0025};
+const SZ={dirt:.012,concrete:.004,plaster:.0025,brick:.009,stone:.02,sand:.012,asphalt:.006,metal:.018,steel:.001,wood:.006,deck:.0025,tile:.002,paving:.006,marble:.0006,roof:.05,grass:.03,snow:.03,cobble:.03,bark:.03,stucco:.0025};
 const scanned={};
 export async function loadScans(names){for(const n of names)if(SCAN[n]&&!scanned[n]&&!cache[n])try{scanned[n]=await fromScan(n)}catch(e){console.error('scan',n,e)}}
 async function fromScan(name){const[f,A,B,ak,con,cav,rg,bp]=SCAN[name],im=new Image();im.src='data:image/webp;base64,'+SCANS[f];await im.decode();const S=im.height,cv=document.createElement('canvas');cv.width=im.width;cv.height=S;const x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);const d=x.getImageData(0,0,im.width,S).data,W=im.width,N=S*S,h=S>>1;

@@ -1,6 +1,6 @@
-// Twelve original maps. Each follows a classic close-quarters recipe: three lanes, a contested middle,
+// The first twelve maps (the rest are in maps2.js). Each follows a classic close-quarters recipe: three lanes, a contested middle,
 // raised windows over the lanes, and spawns that flip end to end.
-import * as THREE from 'three';import {JET} from './world.js';
+import * as THREE from 'three';import {JET} from './world.js';import {MORE} from './maps2.js';
 const FY=3.2;
 const E=-Math.PI/2; // facing +x
 const ends=(m,x,zs,y=0)=>m.sym(()=>{for(const z of zs)m.spawn(x,z,E,y)});
@@ -121,6 +121,8 @@ export const MAPS=[
   jet(m,-19,-4.5,1);jet(m,17.5,4.2,-1);jet(m,1.5,-3.6,1,1);
   m.sym(()=>{m.container(-28,-14.4,'x',0,0x5a6a72);m.container(-17.5,-15,'z',0,0x76806a);m.container(-26,12.6,'z',0,0x6a7276,true);m.crate(-13.2,3.4,1.2);m.crate(-12,4.4,1.2);m.crate(-12.8,3.9,1,1.2);m.crate(-31,4,1.2);m.crate(-31,-6,1.2);m.crate(-22,6.4,1.1);m.B(-34.5,0,-1.6,-33.6,1.1,1.6,'paint',0xc8a43a);m.B(-16.6,0,10.2,-14,1.4,11.7,'paint',0xc8a43a);m.barrel(-10.8,-7.4,0xa83a2c);m.barrel(-10.2,-8.1,0xa83a2c);m.B(-10.5,0,7.4,-8.2,1.05,8.2,'metal',0x9aa2a6)});
   m.sym(()=>{m.B(-30,0,-8.5,-21.5,2.5,-8.2,'metal',0x8a949a);for(const x of[-29.4,-25.9,-22.4])m.V(x,0,-8.2,x+.3,2.3,-7.6,'metal',0x6a7276)});
+  // raised ordnance lifts: a step up over the middle lane
+  m.sym(()=>{m.B(-10.6,0,-2.3,-7.4,1.2,1.9,'steel',0x9aa6ac);m.stairs(-12.1,-.2,'+x',0,1.2,1.5,'steel',0xc8a43a);m.stairs(-5.9,-.2,'-x',0,1.2,1.5,'steel',0xc8a43a);m.crate(-9.8,-1.4,1.05,1.2);m.B(-10.6,1.2,1.4,-8.6,2.1,1.9,'paint',0xc8a43a)});
   ends(m,-37.5,[-15,-9,-3,3,9,15]);ends(m,-22,[-17]);m.zone(0,2.8);m.zone(-2,-14.5);m.zone(1,12.6);m.zone(-20,-9)}},
 
 {id:'overpass',place:'Detroit, Michigan',roofs:{n:.35,mat:'metal',tint:0xa8a49c,pitch:.3},k:[1.3,1.6],wing:14,name:'Overpass',size:'Large',blurb:'A downtown freeway after the collapse. Climb the broken deck for the angle, or push the stores below.',
@@ -171,7 +173,7 @@ export const MAPS=[
   // archway hall in the centre
   m.sym(()=>{m.B(-2.6,2.9,-2,2.6,3.4,-1.2,'plaster',C[0])});m.B(-1.1,0,-.8,1.1,.75,.8,'tile',0x5a9ab0);m.B(-.3,.75,-.3,.3,1.9,.3,'marble');m.car(-5.4,-19.6,0,0xc8b48a,1);m.car(6,20.4,0,0x5a7a86);
   ends(m,-28.8,[-19,-12,-5,4,10,19]);m.spawn(8,-20.8,Math.PI);m.spawn(-8,20.8,0);m.zone(0,-4.4);m.zone(0,-16.4);m.zone(0,16.2);m.zone(-18,7)}},
-];
+...MORE];
 const cyl=(a,b,h,n=16)=>new THREE.CylinderGeometry(a,b,h,n);
 function dish(m,x,y,z,r){x=m.X(x);z=m.Z(z);m=m.w;const p=[];for(let i=0;i<=12;i++){const t=i/12;p.push(new THREE.Vector2(r*t,.42*r*t*t))}for(let i=12;i>=0;i--){const t=i/12;p.push(new THREE.Vector2(r*t+.02,.42*r*t*t-.06))}
   m.G(cyl(.35,.5,1.6),'paint',0xd8d8d0,x,y+.4,z);m.G(new THREE.LatheGeometry(p,40),'paint',0xf0eee6,x,y+1.6,z,.6,1,1,1,.7);m.G(cyl(.03,.03,1.9,6),'chrome',0xb8bab8,x+.45,y+2.4,z+.65,.6,1,1,1,.7);m.G(new THREE.SphereGeometry(.16,10,8),'plain',0x33383a,x+.72,y+3.1,z+1.04)}
