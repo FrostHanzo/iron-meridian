@@ -35,6 +35,7 @@ function target(m,x,z,ry=0){m.G(new THREE.BoxGeometry(.5,.95,.04),'plain',0xd8c8
 function armor(m,x,z,ry,c=0x6a6448){const L=ry%2?[1.7,3.3]:[3.3,1.7],f=ry*PI/2,b=(w,h,d,X,Y,Z,col=c)=>{const p=ry%2?[Z,-X]:[X,Z];m.G(new THREE.BoxGeometry(w,h,d),'paint',col,x+p[0],Y,z+p[1],f)};b(6.4,.75,3.1,0,1.15,0);b(5.2,.35,2.9,-.2,1.65,0);b(5.7,.6,2.3,0,.68,0,0x3a3a30);for(const s of[-1,1]){b(6.6,.95,.55,0,.50,s*1.42,0x24251f);for(let i=0;i<6;i++){const X=-2.6+i*1.04,p=ry%2?[s*1.45,-X]:[X,s*1.45];m.G(cyl(.42,.42,.62,16),'plain',0x2c2d27,x+p[0],.46,z+p[1],f,1,1,1,PI/2)}}b(2.6,.8,2.1,-.3,2.15,0);b(1.2,.55,1.6,1.2,2.1,0);{const p=ry%2?[0,-3.6]:[3.6,0];m.G(cyl(.09,.12,4.2,12),'paint',c,x+p[0],2.2,z+p[1],f,1,1,1,0,PI/2+.05)}m.G(cyl(.35,.4,.3,16),'paint',c,x-(ry%2?0:.8),2.7,z+(ry%2?.8:0));
   m.col(x-L[0],0,z-L[1],x+L[0],1.75,z+L[1],'metal',0);ry%2?m.col(x-1.1,1.75,z-1.9,x+1.1,2.6,z+1.7,'metal',0):m.col(x-1.7,1.75,z-1.1,x+1.9,2.6,z+1.1,'metal',0)}
 
+export{west,east,DAY,T,DESERT,cyl,geo,two,heli,deck,rails,legs,silo,pillar,rock,berm,tent,arch,target,armor,FY};
 export const MORE=[
 // ---- a downed helicopter in a small desert town
 {id:'mayday',roofs:{n:.15,mat:'roof',tint:0xe0c8a8,pitch:.4},wing:14,place:'Tozeur, Tunisia',name:'Mayday',size:'Medium',blurb:'A helicopter is down in the town square. A three-floor tower watches the wreck, and alleys run round every side.',

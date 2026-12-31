@@ -699,7 +699,7 @@ async function loadMap(id,prog){if(loadedId===id)return;const def=MAPS.find(m=>m
   await W.bake(scene,p=>prog(.1+p*.82));
   W.extra=new THREE.Group();W.extra.add(backdrop(th,W));for(const s of W.signs)W.extra.add(signMesh(s));scene.add(W.extra);
   if(sky){scene.remove(sky);sky.geometry.dispose()}sky=makeSky(th);scene.add(sky);
-  const es=new THREE.Scene(),s2=makeSky(th);s2.scale.setScalar(.05);es.add(s2);if(env)env.dispose();env=pmrem.fromScene(es,.02,.1,100);scene.environment=env.texture;if(gunEnv)gunEnv.dispose();gunEnv=studio(th);vm.scene.environment=gunEnv.texture;
+  const es=new THREE.Scene(),s2=makeSky(th.space?{...th,space:0}:th);s2.scale.setScalar(.05);es.add(s2);if(env)env.dispose();env=pmrem.fromScene(es,.02,.1,100);scene.environment=env.texture;if(gunEnv)gunEnv.dispose();gunEnv=studio(th);vm.scene.environment=gunEnv.texture;
   SUNU.d.value.copy(th._d);SUNU.c.value.set(th.sun).multiplyScalar(th.night?.25:1.5);scene.fog=new THREE.Fog(th.fog[0],th.fog[1]*1.3,th.fog[2]*1.3);sun.color.set(th.sun);sun.intensity=th.si*(th.night?1:1.22);sun.position.copy(th._d).multiplyScalar(140);const c=sun.shadow.camera;const hs=Math.hypot(W.x1-W.x0,W.z1-W.z0)/2+2;c.left=c.bottom=-hs;c.right=c.top=hs;c.near=20;c.far=260;const cx=(W.x0+W.x1)/2,cz=(W.z0+W.z1)/2;sun.target.position.set(cx,0,cz);sun.position.add(sun.target.position);sun.target.updateMatrixWorld();c.updateProjectionMatrix();
   for(const n of Object.keys(W.parts))getMat(n).envMapIntensity=th.env*(th.night?1:1.4);ren.toneMappingExposure=th.exp||(th.snow?1:1.05);hud.plan(W);loadedId=id;prog(.96);await tick();ren.compile(scene,cam);prog(1)}
 const tick=()=>new Promise(r=>setTimeout(r));
