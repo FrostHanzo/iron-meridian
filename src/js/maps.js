@@ -1,6 +1,6 @@
 // The first twelve maps (the rest are in maps2.js). Each follows a classic close-quarters recipe: three lanes, a contested middle,
 // raised windows over the lanes, and spawns that flip end to end.
-import * as THREE from 'three';import {JET} from './world.js';import {MORE} from './maps2.js';import {LAST} from './maps3.js';
+import * as THREE from 'three';import {JET,FX} from './world.js';import {MORE} from './maps2.js';import {LAST} from './maps3.js';import {YACHT,CARRIER} from './maps4.js';import {FEAT} from './feats.js';FX.f=FEAT;
 const FY=3.2;
 const E=-Math.PI/2; // facing +x
 const ends=(m,x,zs,y=0)=>m.sym(()=>{for(const z of zs)m.spawn(x,z,E,y)});
@@ -25,16 +25,7 @@ export const MAPS=[
   m.awning(-13,15.2,-7.5,21.8,3,0xa99a78,0xb8aa88);dish(m,0,7,0,2.6);ends(m,-31.5,[-18,-10,-2,3,9,16]);ends(m,-12.5,[-20.5]);
   m.zone(0,0);m.zone(-3,-14.5);m.zone(6,12.8);m.zone(-20.5,13)}},
 
-{id:'leeward',place:'Ionian Sea, Greece',k:[1.2,1.7],wing:8,name:'Leeward',size:'Small',blurb:'A superyacht at anchor. Bow to stern in seconds, two cabins, two side decks and nowhere to hide.',
- theme:T({sky:[0x1d64b0,0xa9d2ea],fog:[0xa9cfe2,90,600],back:'sea',env:.95}),bounds:[-33,-9,33,9],
- build(m){m.ground('deck');m.perimeter('rail');
-  m.sym(()=>{m.house({mat:'smooth',x0:-21,z0:-5.8,x1:-7,z1:5.8,f:2,c:0xffffff,trim:0x2a3238,fm:'marble',ft:0xffffff,st:[-14.2,4.75,'-x'],w:'d-2.6 w2.8',e:'d2.4 W-2.6',n:'d-10 W-16',s:'w-10 w-13',w1:'W0',e1:'W0',n1:'d-18.5 w-12',s1:'w-10',p:[['z',-14,-5.5,.4,'d-3.6']],li:1.7});
-   m.slab(-20.5,-8,-16.5,-5.8,3.2,.18,'deck');m.railing(-20.5,-8,-16.5,-8,3.2);m.railing(-20.5,-8,-20.5,-5.8,3.2);m.railing(-16.5,-8,-16.5,-5.8,3.2);
-   m.sofa(-11.8,-4.7,-8.8,-3.7);m.B(-19.6,0,2.4,-17.6,.95,3.1,'wood',0x9a6a48,1);m.B(-12.6,FY,-3,-11,FY+.9,-1.2,'plain',0x2c4a5c,1);
-   m.sofa(-25.5,-1.8,-24.2,1.8);m.B(-24.1,0,-2.2,-23.8,1.15,2.2,'chrome',0xd8dcde);m.crate(-28.6,-6.4,1);m.crate(-28.6,5.8,1.1);m.sofa(-30,-1.4,-28.8,1.4);m.B(-12.6,0,7.3,-10.8,1.05,8.4,'wood',0xc89a6a);for(const y of[2.75,5.95]){m.V(-21.12,y,-5.92,-6.88,y+.34,-5.8,'plain',0x1c2a34);m.V(-21.12,y,5.8,-6.88,y+.34,5.92,'plain',0x1c2a34);m.V(-21.12,y,-5.8,-21,y+.34,5.8,'plain',0x1c2a34);m.V(-7,y,-5.8,-6.88,y+.34,5.8,'plain',0x1c2a34)}m.V(-21.6,6.4,-6.3,-6.4,6.55,6.3,'plain',0xf6f6f2);m.V(-15.5,6.9,-4.2,-14.7,8.6,-3.8,'plain',0xf4f4f0);m.V(-15.5,6.9,3.8,-14.7,8.6,4.2,'plain',0xf4f4f0);m.V(-15.7,8.5,-4.4,-14.3,8.75,4.4,'plain',0xf4f4f0);m.G(new THREE.SphereGeometry(.7,20,14),'plain',0xffffff,-15,9.3,0);m.V(-15.4,8.75,2.4,-14.6,8.95,3.6,'chrome',0xd0d4d6)});
-  // midships pool deck
-  m.B(-3,0,-2.4,3,.55,2.4,'marble',0xffffff);m.V(-2.6,.55,-2,2.6,.57,2,'water');m.B(-.5,.55,-.5,.5,1.9,.5,'marble');m.sym(()=>{m.sofa(-4.9,4.3,-2.2,5.3);m.awning(-5.4,3.8,-1.6,7.4,2.5,0xf4efe4,0x2c5a74)});
-  ends(m,-31.3,[-6.5,-3,3,6.5]);ends(m,-23,[-7.4,7.4]);ends(m,-5.8,[-7.8]);m.zone(0,-4.6);m.zone(-10.5,0);m.zone(10.5,0)}},
+YACHT,
 
 {id:'sunny',place:'Test Range 4, New Mexico',k:[1.3,1.5],wing:10,name:'Sunny Acres',size:'Small',blurb:'A mock suburb on a test range. Two houses stare at each other across a blocked street.',
  theme:T({sky:[0x3a86c8,0xd6e4e6],fog:[0xd5dcd6,60,380],back:'mesa'}),bounds:[-26,-17,26,17],
@@ -82,7 +73,7 @@ export const MAPS=[
   m.house({x0:15,z0:8.6,x1:26,z1:17,c:0xd8c8a4,trim:0x4a5a50,fm:'concrete',n:'o18.4 w23.4',w:'d12.4',e:'d14.8',s:'d21',p:[['z',21.4,13,16.7,'']]});m.B(17.4,0,14.4,19.6,1,15.4,'metal',0x7a8a80,1);
   ends(m,-31,[-17,-9,-4,3,9,16]);m.spawn(-4,20.4,0);m.spawn(4,-20.8,Math.PI);m.zone(0,0);m.zone(-3,-14.4);m.zone(0,14.5);m.zone(16,-12)}},
 
-{id:'terminal',place:'Rotterdam, Netherlands',k:[1.4,1.55],wing:16,name:'Terminal Nine',size:'Medium',blurb:'High-speed rail hall. Fight along the platforms, through the parked train, or over the footbridge.',
+{id:'terminal',place:'Rotterdam, Netherlands',k:[1.4,1.55],wing:16,name:'Terminal Nine',size:'Medium',blurb:'High-speed rail hall. Fight along the platforms, through the parked train, or over the footbridge. The express still runs: hear the horn, clear the track.',
  theme:T({sky:[0x4f88b4,0xcfdce2],si:3,dir:[.4,.75,-.5],back:'city',env:.8}),bounds:[-34,-21,34,21],
  build(m){m.ground('concrete',0xd2d4d2);m.perimeter('concrete',5,0xf0f2f2);m.patch(-33.9,-20.9,33.9,-9.5,'tile',0xf0ece2);m.patch(-33.9,9.5,33.9,20.9,'tile',0xf0ece2);
   // platforms with ramps of shallow steps at both ends
@@ -112,18 +103,7 @@ export const MAPS=[
   m.car(-12.2,.4,1,0x7a3a2a);m.car(12.4,-.6,1,0x3a4a52);m.car(-1,-9.7,0,0xc8b89a,1);m.car(1,9.8,0,0x6a7a4a);
   ends(m,-28.6,[-18,-12,-2,3,8,18]);ends(m,-8.4,[-19.6]);m.zone(0,-5);m.zone(-.5,-14.2);m.zone(.5,14.2);m.zone(-20.5,-11)}},
 
-{id:'flattop',place:'South Atlantic Ocean',k:[1.3,1.7],wing:22,name:'Flattop',size:'Large',blurb:'Carrier flight deck. Long sightlines past parked jets, broken up by the island tower and crated ordnance.',
- theme:T({sky:[0x4a7da8,0xc4d6df],si:3.1,fog:[0xb9ccd6,90,600],back:'sea'}),bounds:[-40,-19,40,19],
- build(m){m.ground('steel',0xd0d6da);m.perimeter('rail');for(let x=-38;x<38;x+=4)m.line(x,-3.1,x+2.4,-2.85,0xd8d4c4);m.line(-39,-12.2,39,-12,0xc8a43a);m.line(-39,12,39,12.2,0xa83a2c);
-  m.house({x0:-6,z0:9.5,x1:9,z1:17.5,f:2,mat:'panel',c:0xc2c8cc,trim:0x6a7276,fm:'steel',imat:'panel',in:0xc2c8cc,st:[-3.5,16.5,'+x'],n:'d-3.6 w4',w:'d14.5',e:'d12',s:'',n1:'W-2.5 W4.5',w1:'d12.5',e1:'W13',lc:0xffe0c0});m.B(-2,6.95,11.4,5,9.2,15.4,'metal',0xb8bec2);m.V(-2.05,7.7,11.35,5.05,8.5,15.45,'plain',0x12191d);m.G(cyl(.2,.3,5),'paint',0xb8bec2,2.5,11.6,13.6);m.G(cyl(.05,.05,3),'chrome',0x9a9e9c,.5,10.6,12.4);
-  m.slab(-9,10.4,-6,16,3.2,.18,'metal',0xa8aeb2);m.railing(-9,10.4,-9,16,3.2);m.railing(-9,10.4,-6,10.4,3.2);
-  m.house({x0:-9,z0:-18,x1:5,z1:-11,mat:'panel',c:0xb2babf,trim:0x6a7276,fm:'steel',s:'o-6 W0',w:'d-14.5',e:'d-13.2',n:''});m.crate(-2.4,-16.4,1.2);m.crate(2.6,-13,1.1);
-  jet(m,-19,-4.5,1);jet(m,17.5,4.2,-1);jet(m,1.5,-3.6,1,1);
-  m.sym(()=>{m.container(-28,-14.4,'x',0,0x5a6a72);m.container(-17.5,-15,'z',0,0x76806a);m.container(-26,12.6,'z',0,0x6a7276,true);m.crate(-13.2,3.4,1.2);m.crate(-12,4.4,1.2);m.crate(-12.8,3.9,1,1.2);m.crate(-31,4,1.2);m.crate(-31,-6,1.2);m.crate(-22,6.4,1.1);m.B(-34.5,0,-1.6,-33.6,1.1,1.6,'paint',0xc8a43a);m.B(-16.6,0,10.2,-14,1.4,11.7,'paint',0xc8a43a);m.barrel(-10.8,-7.4,0xa83a2c);m.barrel(-10.2,-8.1,0xa83a2c);m.B(-10.5,0,7.4,-8.2,1.05,8.2,'metal',0x9aa2a6)});
-  m.sym(()=>{m.B(-30,0,-8.5,-21.5,2.5,-8.2,'metal',0x8a949a);for(const x of[-29.4,-25.9,-22.4])m.V(x,0,-8.2,x+.3,2.3,-7.6,'metal',0x6a7276)});
-  // raised ordnance lifts: a step up over the middle lane
-  m.sym(()=>{m.B(-10.6,0,-2.3,-7.4,1.2,1.9,'steel',0x9aa6ac);m.stairs(-12.1,-.2,'+x',0,1.2,1.5,'steel',0xc8a43a);m.stairs(-5.9,-.2,'-x',0,1.2,1.5,'steel',0xc8a43a);m.crate(-9.8,-1.4,1.05,1.2);m.B(-10.6,1.2,1.4,-8.6,2.1,1.9,'paint',0xc8a43a)});
-  ends(m,-37.5,[-15,-9,-3,3,9,15]);ends(m,-22,[-17]);m.zone(0,2.8);m.zone(-2,-14.5);m.zone(1,12.6);m.zone(-20,-9)}},
+CARRIER,
 
 {id:'overpass',place:'Detroit, Michigan',roofs:{n:.35,mat:'metal',tint:0xa8a49c,pitch:.3},k:[1.3,1.6],wing:14,name:'Overpass',size:'Large',blurb:'A downtown freeway after the collapse. Climb the broken deck for the angle, or push the stores below.',
  theme:T({sky:[0x5f86a8,0xd8d2c4],sun:0xffe8cc,si:3.5,dir:[.7,.42,.3],fog:[0xc6c4bc,40,260],back:'city'}),bounds:[-38,-22,38,22],

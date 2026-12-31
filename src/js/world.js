@@ -26,6 +26,7 @@ export class Layout{
   sign(t,x,y,z,...r){return this.w.sign(t,this.X(x),y,this.Z(z),...r)}
   // teams start behind the end blocks; the old spots stay as spawns further in
   spawn(x,z,...r){const d=this.w.def,g=d.wing||0;if(g&&Math.abs(x)>d.bounds[2]*.88)this.w.spawn(this.X(x)+Math.sign(x)*g,this.Z(z)*.94,...r);return this.w.spawn(this.X(x),this.Z(z),...r)}
+  fire(x,z,...r){return this.w.fire(this.X(x),this.Z(z),...r)}
   zone(x,z,y=0,r=4){return this.w.zone(this.X(x),this.Z(z),y,r*1.15)}
 }
 for(const f of['B','V','col'])Layout.prototype[f]=function(x0,y0,z0,x1,y1,z1,...r){return this.w[f](x0*this.kx,y0,z0*this.kz,x1*this.kx,y1,z1*this.kz,...r)};
@@ -46,10 +47,7 @@ const TOWN={relay:{a:['plaster',0xe4cda0,0x6a5a40,'concrete'],b:['concrete',0xd2
   luzia:{a:['stucco',0x6ab0b8,0xf4ecdc,'tile'],b:['stucco',0xf0c860,0xf4ecdc,'tile'],p:'garden'},skyrail:{a:['concrete',0xd0ccc4,0x3a4248,'tile'],b:['panel',0x5a6a78,0x24282c,'tile'],p:'street'}};
 function wings(w,l){const id=w.def.id,G=w.def.wing,D=w.z1-w.z0,X=w.x0,R=()=>w.rnd(),E=X+G; // E: where the old map begins
   const hi=t=>(w.def.theme.night?0xbcd0ff:0xffd9a8);
-  if(id==='leeward'){w.sym(()=>{w.B(X+5,0,-2.6,X+8.6,1.05,2.6,'smooth',0xffffff);w.sofa(X+2.6,-8,X+4,-4.6);w.sofa(X+2.6,4.6,X+4,8);w.awning(X+9.5,-11,X+13.4,-6.4,2.7,0xf4efe4,0x2c5a74);w.crate(X+10.4,7.6,1.1)});return}
   if(id==='sunny'){w.sym(()=>{w.house({x0:X+3.2,z0:-3.4,x1:X+8.6,z1:2.6,mat:'siding',c:0xe8dcc0,trim:0xffffff,gable:'z',fm:'wood',bare:1,n:'d'+(X+5.9),s:'d'+(X+5.9),e:'w-.4',w:''});w.hedge(X+7,8.4,X+8,15,1.25);w.hedge(X+7,-17,X+8,-10.6,1.25);w.tree(X+4.2,-13.6,6);w.tree(X+4.4,19.6,5.4);w.crate(X+10.2,5,1.1);w.B(X+3,0,11.6,X+5,.75,13,'wood',0xc8a478,1);w.B(X+9.4,0,-22,X+9.7,1.5,-18.6,'wood',0xd8c8a8,1)});return}
-  if(id==='flattop'){w.sym(()=>{w.house({x0:X+9,z0:-9.5,x1:X+18,z1:-1.5,mat:'panel',c:0xb2babf,trim:0x6a7276,fm:'steel',imat:'panel',n:'d'+(X+12),s:'d'+(X+15.4)+' w'+(X+11.6),e:'d-5.6',w:'d-6.8'});w.crate(X+11,-7.6,1.1);
-      l.w=w;jetAt(w,X+13,16,1);jetAt(w,X+14,-24.5,-1);w.container(X+7,5.4,'x',0,0x76806a);w.container(X+20,8.2,'z',0,0x5a6a72);w.container(X+6.6,-19,'z',0,0x6a7276,true);w.crate(X+5,-4,1.2);w.crate(X+5.2,-5.4,1.1);w.crate(X+19.4,-13,1.2);w.B(X+16.4,0,1.6,X+18.6,1.4,2.9,'paint',0xc8a43a);w.barrel(X+8,24,0xa83a2c);w.barrel(X+8.9,24.4,0xa83a2c);w.B(X+3.2,0,19.5,X+3.7,2.4,26,'metal',0x8a949a)});return}
   const S=TOWN[id];if(!S)return;const kx=w.kx,kz=w.kz;w.kx=w.kz=1.4;
   w.sym(()=>{const a0=X+6.4,a1=E-1.2,am=(a0+a1)/2,az0=-D*.27,az1=az0+Math.max(13,D*.20),b0=X+6.8,b1=E-.8,bm=(b0+b1)/2,bz0=D*.115,bz1=bz0+Math.max(9.5,D*.15),[m1,c1,t1,f1]=S.a,[m2,c2,t2,f2]=S.b;
     // two floors, stairs along the outer wall, a window over the middle lane
@@ -64,7 +62,7 @@ function wings(w,l){const id=w.def.id,G=w.def.wing,D=w.z1-w.z0,X=w.x0,R=()=>w.rn
     else{w.stall(X+4,D*.36,0);w.stall(E+.8,-D*.41,1);w.crate(X+3.6,az1+3,1.1);w.crate(X+4.6,az1+3.8,1);w.awning(a0-3.4,az0+3,a0-.1,az0+7.4,2.8,0xb8552f,0xf0e4cc);w.barrel(E+.4,D*.42,0x8a6a3c)}});
   w.kx=kx;w.kz=kz}
 function jetAt(w,x,z,s){JET.f&&JET.f({X:v=>v,Z:v=>v,w},x,z,s)}
-export const JET={f:null};
+export const JET={f:null},FX={f:{}};
 
 export class World{
   constructor(def){
@@ -73,7 +71,7 @@ export class World{
     this.gx=Math.floor((b0-8)/CELL);this.gz=Math.floor((b1-8)/CELL);this.gw=Math.ceil((b2+8)/CELL)-this.gx+1;this.gh=Math.ceil((b3+8)/CELL)-this.gz+1;
     this.grid=Array.from({length:this.gw*this.gh},()=>[]);this.stamp=0;
   }
-  build(){const l=new Layout(this);this.def.build(l);if(this.def.wing)wings(this,l);this.s=1;this.balconies();scatter(this);this.s=1;greens(this);this.s=1;/* step any spawn clear of props */const bad=s=>this.overlap(s.x,s.y+.05,s.z,.5,1.7)||Math.abs(s.x)>this.x1-.8||Math.abs(s.z)>this.z1-.8;this.spawns=this.spawns.filter(s=>{const x=s.x,z=s.z;for(let i=0;i<60;i++){if(!bad(s))return true;const a=i*2.4,r=.35*Math.sqrt(i+1);s.x=x+Math.cos(a)*r;s.z=z+Math.sin(a)*r}return false});return this}
+  build(){const l=new Layout(this);this.def.build(l);if(this.def.wing)wings(this,l);this.s=1;if(FX.f[this.def.id]&&!this.def.plain)FX.f[this.def.id](this);this.s=1;this.balconies();scatter(this);this.s=1;greens(this);this.s=1;/* step any spawn clear of props */const bad=s=>this.overlap(s.x,s.y+.05,s.z,.5,1.7)||Math.abs(s.x)>this.x1-.8||Math.abs(s.z)>this.z1-.8;this.spawns=this.spawns.filter(s=>{const x=s.x,z=s.z;for(let i=0;i<60;i++){if(!bad(s))return true;const a=i*2.4,r=.35*Math.sqrt(i+1);s.x=x+Math.cos(a)*r;s.z=z+Math.sin(a)*r}return false});return this}
   rnd(){this.seed=(this.seed*16807)%2147483647;return this.seed/2147483647}
   // ---------- collision ----------
   col(x0,y0,z0,x1,y1,z1,mat='concrete',pen=0){
@@ -144,7 +142,7 @@ export class World{
     // an edge is open when nothing sits beside either face there
     if(b)for(let k=0;k<3;k++){const u=(k+1)%3,v=(k+2)%3;for(const su of[0,1])for(const sv of[0,1]){let open=true;for(const t of[.12,.5,.88]){const p=[0,0,0];p[k]=lo[k]+(hi[k]-lo[k])*t;const U=su?hi[u]:lo[u],V=sv?hi[v]:lo[v],du=su?1:-1,dv=sv?1:-1;for(const[a,e]of[[.03,-.07],[-.07,.03],[.03,.03]]){p[u]=U+du*a;p[v]=V+dv*e;if(ov(p)){open=false;break}}if(!open)break}if(open&&!(lo[1]<.02&&(u===1&&!su||v===1&&!sv)))O[k+''+su+sv]=1}}
     const at=(k,u,su,sv)=>u===(k+1)%3?O[k+''+su+sv]:O[k+''+sv+su]; // edge along k, side su on axis u, side sv on the other
-    for(let n=0;n<3;n++)for(const sn of[0,1]){if(n===1&&!sn&&(noBottom||y0<=.01))continue;const u=(n+1)%3,v=(n+2)%3;
+    for(let n=0;n<3;n++)for(const sn of[0,1]){if(n===1&&!sn&&(noBottom||y0<=.01&&!this.def.low))continue;const u=(n+1)%3,v=(n+2)%3;
       const a0=lo[u]+(at(v,u,0,sn)?b:0),a1=hi[u]-(at(v,u,1,sn)?b:0),b0=lo[v]+(at(u,v,0,sn)?b:0),b1=hi[v]-(at(u,v,1,sn)?b:0);
       const o=[0,0,0],U=[0,0,0],V=[0,0,0],N=[0,0,0];N[n]=sn?1:-1;o[n]=sn?hi[n]:lo[n];if(sn){o[u]=a0;o[v]=b0;U[u]=a1-a0;V[v]=b1-b0}else{o[u]=a1;o[v]=b0;U[u]=a0-a1;V[v]=b1-b0}this.face(P,o,U,V,N,mat,c)}
     if(b)for(const e in O){const k=+e[0],su=+e[1],sv=+e[2],u=(k+1)%3,v=(k+2)%3,L=hi[k]-lo[k],n=Math.max(1,Math.min(120,Math.ceil(L/.95))),A=[0,0,0],B=[0,0,0],Na=[0,0,0],Nb=[0,0,0];A[u]=su?hi[u]:lo[u];A[v]=(sv?hi[v]:lo[v])+(sv?-b:b);B[v]=sv?hi[v]:lo[v];B[u]=(su?hi[u]:lo[u])+(su?-b:b);Na[u]=su?1:-1;Nb[v]=sv?1:-1;const q=P.p.length/3,sc=TEXSCALE[mat]||3,flip=(su===sv);
@@ -178,7 +176,7 @@ export class World{
     ops=ops.slice().sort((p,q)=>p[0]-q[0]);let at=a;
     for(const[o0,o1,h0,h1]of ops){W(at,o0,y0,y1);W(o0,o1,y0,h0);W(o0,o1,h1,y1);at=o1;
       const F=(a,b,q0,q1,e=.05)=>ax==='x'?this.V(a,q0,c-T-e,b,q1,c+T+e,'plain',trim):this.V(c-T-e,q0,a,c+T+e,q1,b,'plain',trim);
-      if(trim!==null){F(o0-.07,o0,h0,h1+.07);F(o1,o1+.07,h0,h1+.07);F(o0,o1,h1,h1+.07);if(h0>y0+.2)F(o0-.1,o1+.1,h0-.07,h0,.09)}}
+      if(trim!==null){F(o0-.07,o0+.012,h0,h1+.07);F(o1-.012,o1+.07,h0,h1+.07);F(o0,o1,h1-.012,h1+.07);if(h0>y0+.2)F(o0-.1,o1+.1,h0-.07,h0+.012,.09)}}
     W(at,b,y0,y1);this.thk=tk0;
   }
   // "d-5 w2 W6 o3" => openings centred on a coordinate: d door, w window, W wide window, o wide opening
@@ -204,7 +202,7 @@ export class World{
   flight(x,z,d,y){const a=d[1]==='x';return this.stairs(x,z,d,y,FH,1.5*(a?this.kz:this.kx),'concrete',0xb8b4aa,.3*(a?this.kx:this.kz))}
   house(o){
     (this.houses=this.houses||[]).push([o,this.s]);const{x0,z0,x1,z1}=o,F=o.f||1,t=.26,mat=o.mat||'plaster',tint=o.c??0xffffff,fm=o.fm||'tile',ft=o.ft??0xb9aa94,trim=o.trim===undefined?0xd8d2c4:o.trim,ci=o.in??0xffffff;
-    this.V(x0,.005,z0,x1,.02,z1,fm,ft);let hole=null;
+    if(!o.nofloor)this.V(x0,.005,z0,x1,.02,z1,fm,ft);let hole=null;
     for(let i=0;i<F;i++){const y=i*FH,k=i||'',top=y+FH;
       this.wall('x',z0+t/2,x0,x1,y,top,t,mat,tint,this.ops(o['n'+k],y),trim);this.wall('x',z1-t/2,x0,x1,y,top,t,mat,tint,this.ops(o['s'+k],y),trim);
       this.wall('z',x0+t/2,z0+t,z1-t,y,top,t,mat,tint,this.ops(o['w'+k],y),trim);this.wall('z',x1-t/2,z0+t,z1-t,y,top,t,mat,tint,this.ops(o['e'+k],y),trim);
@@ -230,7 +228,7 @@ export class World{
     else if(!o.noroof){const p=.55;for(const q of[[x0,z0,x1,z0+t],[x0,z1-t,x1,z1],[x0,z0,x0+t,z1],[x1-t,z0,x1,z1]]){this.B(q[0],Y,q[1],q[2],Y+p,q[3],mat,tint);this.V(q[0]-.05,Y+p,q[1]-.05,q[2]+.05,Y+p+.07,q[3]+.05,'plain',trim??0xd8d2c4)}
       if(!o.bare){const ax=x0+(x1-x0)*.3,az=z0+(z1-z0)*.55;this.V(ax,Y,az,ax+1.3,Y+.9,az+1,'paint',0xc9ccc8);this.G(new THREE.CylinderGeometry(.36,.36,.05,20),'plain',0x24282a,ax+.65,Y+.92,az+.5)}}
     if(!o.bare){this.G(new THREE.CylinderGeometry(.05,.05,Y,8),'paint',0x9a9a94,x0+.5,Y/2,z0-.07);this.G(new THREE.CylinderGeometry(.05,.05,Y,8),'paint',0x9a9a94,x1-.5,Y/2,z1+.07)}
-    this.V(x0-.03,0,z0-.03,x1+.03,.0,z1+.03,'plain',0x888888,true);
+    if(!o.nofloor)this.V(x0-.03,0,z0-.03,x1+.03,.0,z1+.03,'plain',0x888888,true);
   }
   // ---------- detail pass: looks only, nothing here can be bumped into ----------
   // a shallow balcony under some upstairs windows, with a rail you can shoot through
@@ -246,7 +244,7 @@ export class World{
       const free=(k,a,y,w,h,d=.45)=>{const[x,z]=at(k,a,.36);if(Math.abs(x)>1e3)return false;return!this.overlap(x*s,y,z*s,Math.min(.30,w),h)&&x*s>this.x0&&x*s<this.x1&&z*s>this.z0&&z*s<this.z1};
       for(const k of'nswe'){const[a0,a1]=side[k],all=[];for(let i=0;i<F;i++)for(const q of this.ops(o[k+(i||'')],i*FH))all.push(q);
         const band=(q0,q1,e,m,c)=>{let at0=a0-(ax[k]==='x'?e:0);const end=a1+(ax[k]==='x'?e:0);for(const q of all.filter(q=>q[2]<q1&&q[3]>q0).sort((p,r)=>p[0]-r[0])){if(q[0]-.08>at0)out(k,at0,q[0]-.08,q0,q1,e,m,c);at0=q[1]+.08}if(end>at0)out(k,at0,end,q0,q1,e,m,c)};
-        ['plaster','stucco','brick'].includes(mat)&&!o.bare?(band(0,.82,.07,'stone',0xf0ece0),band(.82,.92,.10,'concrete',0xd8d2c4)):band(0,.34,.045,'concrete',dim(0xb8b0a2,1));if(F>1)for(let i=1;i<F;i++)band(i*FH-.16,i*FH+.03,.055,'plain',dim(trim,.8));if(!o.gable&&!o.noroof){band(Y-.10,Y+.02,.07,'plain',dim(trim,.85));band(Y+.02,Y+.10,.11,'plain',trim)}
+        ['plaster','stucco','brick'].includes(mat)&&!o.bare?(band(0,.82,.07,'stone',0xf0ece0),band(.82,.92,.10,'concrete',0xd8d2c4)):mat==='smooth'?band(0,.22,.03,'plain',0x2f8fa0):band(0,.34,.045,'concrete',dim(0xb8b0a2,1));if(F>1)for(let i=1;i<F;i++)band(i*FH-.16,i*FH+.03,.055,'plain',dim(trim,.8));if(!o.gable&&!o.noroof){band(Y-.10,Y+.02,.07,'plain',dim(trim,.85));band(Y+.02,Y+.10,.11,'plain',trim)}
         for(const c of[a0,a1-.34])if(!all.some(q=>q[0]<c+.4&&q[1]>c-.06))out(k,c,c+.34,.34,Y-.1,.03,mat,dim(o.c??0xffffff,.82));
         for(const q of all){const m=(q[0]+q[1])/2,dr=q[2]<.02||Math.abs(q[2]-FH)<.02;if(dr&&q[3]<FH){if(free(k,m,2.5,.2,.4)){out(k,m-.16,m+.16,q[3]+.14,q[3]+.26,.16,'plain',0x2a2c2d);out(k,m-.12,m+.12,q[3]+.115,q[3]+.14,.13,'emit',0xffd9a0)}out(k,q[0]-.16,q[0]-.07,q[2],q[3]+.12,.03,'plain',dim(trim,.62));out(k,q[1]+.07,q[1]+.16,q[2],q[3]+.12,.03,'plain',dim(trim,.62))}
           else if(!dr){out(k,q[0]-.14,q[1]+.14,q[2]-.13,q[2]-.05,.12,'concrete',0xb5ad9e);if((mat==='siding'||mat==='plaster')&&q[1]-q[0]<1.8&&R()<.6)for(const c of[q[0]-.50,q[1]+.10]){const col=[0x3f5a52,0x5c4a3a,0x394a5c][(Math.abs(x0*7)|0)%3];out(k,c,c+.40,q[2]-.03,q[3]+.05,.045,'wood',col);for(let i=0;i<7;i++)out(k,c+.05,c+.35,q[2]+.05+i*.17,q[2]+.13+i*.17,.06,'wood',dim(col,.8))}
@@ -266,7 +264,7 @@ export class World{
     this.s=1;if(['relay','checkpoint','terminal','overpass','whiteout','backstreets'].includes(this.def.id)||this.def.razor)razor(this,4);
     if(['relay','casa','checkpoint','terminal','overpass','medina','backstreets'].includes(this.def.id)||this.def.wear){const at=(k,a,d)=>k==='s'?[a,this.z0+d]:k==='n'?[a,this.z1-d]:k==='e'?[this.x0+d,a]:[this.x1-d,a];for(const k of'nswe'){const[a0,a1]=k==='n'||k==='s'?[this.x0,this.x1]:[this.z0,this.z1];for(let a=a0+2+R()*3;a<a1-2;a+=9+R()*14){if(Math.abs(((a-a0)/4)%1-.0)<.2)continue;chips(this,at,R,k,a,.9+R()*2.2,'brick',0x9a9284)}}}
     // cables slung between roofs
-    const H=(this.houses||[]).map(([o,s])=>({x:(o.x0+o.x1)/2*s,z:(o.z0+o.z1)/2*s,hx:(o.x1-o.x0)/2,hz:(o.z1-o.z0)/2,y:(o.f||1)*FH+.4}));this.s=1;let nc=0;for(let i=0;i<H.length&&nc<9;i++)for(let j=i+1;j<H.length&&nc<9;j++){const a=H[i],b=H[j],d=Math.hypot(a.x-b.x,a.z-b.z);if(d>42||d<7)continue;nc++;const u=Math.sign(b.x-a.x)||1,v=Math.sign(b.z-a.z)||1,A=new THREE.Vector3(a.x+u*a.hx*.9,a.y,a.z+v*a.hz*.9),B=new THREE.Vector3(b.x-u*b.hx*.9,b.y,b.z-v*b.hz*.9),l=A.distanceTo(B);if(l<3)continue;for(let q=0;q<2;q++){const pt=[];for(let t=0;t<=12;t++){const p=A.clone().lerp(B,t/12);p.y-=(l*.045+q*.16)*4*(t/12)*(1-t/12);p.x+=q*.22;pt.push(p)}const g=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pt),18,.014,5);this.G(g,'plain',0x17181a,0,0,0)}}
+    const H=(this.houses||[]).map(([o,s])=>({x:(o.x0+o.x1)/2*s,z:(o.z0+o.z1)/2*s,hx:(o.x1-o.x0)/2,hz:(o.z1-o.z0)/2,y:(o.f||1)*FH+.4}));this.s=1;let nc=this.def.own?99:0;for(let i=0;i<H.length&&nc<9;i++)for(let j=i+1;j<H.length&&nc<9;j++){const a=H[i],b=H[j],d=Math.hypot(a.x-b.x,a.z-b.z);if(d>42||d<7)continue;nc++;const u=Math.sign(b.x-a.x)||1,v=Math.sign(b.z-a.z)||1,A=new THREE.Vector3(a.x+u*a.hx*.9,a.y,a.z+v*a.hz*.9),B=new THREE.Vector3(b.x-u*b.hx*.9,b.y,b.z-v*b.hz*.9),l=A.distanceTo(B);if(l<3)continue;for(let q=0;q<2;q++){const pt=[];for(let t=0;t<=12;t++){const p=A.clone().lerp(B,t/12);p.y-=(l*.045+q*.16)*4*(t/12)*(1-t/12);p.x+=q*.22;pt.push(p)}const g=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pt),18,.014,5);this.G(g,'plain',0x17181a,0,0,0)}}
     // rubble and litter gathers against walls
     if(!['tile','marble','steel','metal','deck'].includes(this.gmat)){const rk=World.rock||(World.rock=(()=>{const g=new THREE.IcosahedronGeometry(1,2),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=.72+.4*Math.abs(Math.sin(x*5.1+y*3.3)*Math.cos(z*4.7));p.setXYZ(i,x*k,y*k*.7,z*k)}return smooth(g)})()),snow=this.gmat==='snow';let n=0;
       for(let i=0;i<9000&&n<520;i++){const x=this.x0+R()*(this.x1-this.x0),z=this.z0+R()*(this.z1-this.z0),near=this.overlap(x,.05,z,.42,.4);if(this.inWet(x,z))continue;if(!near&&R()>.05||this.overlap(x,.03,z,.08,.2)||this.ray(x,.4,z,0,1,0,9)&&R()>.15)continue;n++;const r=R();if(r<.86||snow){const k=.025+R()*R()*.11;this.G(rk,snow?'snow':'concrete',snow?0xffffff:[0xb9ab92,0x9d978c,0xc6b592][R()*3|0],x,k*.35,z,R()*6,k)}else{const c=R()*6.28,q=.09+R()*.07;this.G(World.sheet||(World.sheet=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2)),'plain',[0xcfc9b8,0xb8ad95,0x8a8f92][R()*3|0],x,.028,z,c,q*1.4,1,q)}}}
@@ -283,6 +281,7 @@ export class World{
     const kind=b==='snow'?'pine':b==='hills'?null:'round';for(let t=0;t<L;t+=4+R()*7){if(R()>S.tree)continue;const[x,z]=put(t,1.2+R()*12);this.tree(x,z,6+R()*5,kind||(R()<.45?'pine':'round'),false)}
     if(S.rock){const g=World.rock2||(World.rock2=(()=>{const g=new THREE.IcosahedronGeometry(1,3),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=.8+.22*Math.sin(x*3.1+y*2.2)*Math.cos(z*2.7+x)+.08*Math.sin(x*9+z*7)*Math.cos(y*8);p.setXYZ(i,x*k,y*k*.75,z*k)}g.computeVertexNormals();return g})());for(let t=0;t<L;t+=6+R()*9){if(R()>S.rock)continue;const[x,z]=put(t,3+R()*14),k=1.5+R()*4;this.G(g,b==='snow'?'snow':'concrete',b==='snow'?0xffffff:0xd0aa80,x,k*.1,z,R()*6,k*(1+R()*.6),k,k)}}}
   lamp(x,y,z,c=0xffd9a8,I=1.5,vis=true){const k=this.s;if(vis)this.V(x-.32,y,z-.12,x+.32,y+.05,z+.12,'emit',c);const q=hex(c);this.lamps.push([x*k,y-.12,z*k,q[0]*I,q[1]*I,q[2]*I])}
+  fire(x,z,y=.3,s=1){const k=this.s;(this.fires=this.fires||[]).push({x:x*k,y,z:z*k,s});if(y<.6)(this.keep=this.keep||[]).push([x*k-.9,z*k-.9,x*k+.9,z*k+.9]);this.lamps.push([x*k,y+.6,z*k,3.2*s,1.5*s,.45*s])}
   spawn(x,z,yaw=0,y=0){const k=this.s;this.spawns.push({x:x*k,y,z:z*k,yaw:k<0?yaw+Math.PI:yaw})}
   zone(x,z,y=0,r=4){this.zones.push({x,y,z,r})}
   // ---------- props ----------
@@ -389,7 +388,7 @@ export class World{
   // ---------- navigation ----------
   buildNav(){
     const S=.8,w=Math.floor((this.x1-this.x0)/S),h=Math.floor((this.z1-this.z0)/S),cells=Array.from({length:w*h},()=>null),nodes=[];
-    for(let r=0;r<h;r++)for(let c=0;c<w;c++){const x=this.x0+(c+.5)*S+.0137,z=this.z0+(r+.5)*S+.0171,ys=new Set();this.each(x,z,.05,b=>{if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&b.y1<9+(this.hMax||0)&&b.y1>-.5)ys.add(Math.round(b.y1*1000)/1000)});const gh=this.H?this.H(x,z):0;if(this.H){for(const y of ys)if(y<gh-.02)ys.delete(y);ys.add(gh)}
+    for(let r=0;r<h;r++)for(let c=0;c<w;c++){const x=this.x0+(c+.5)*S+.0137,z=this.z0+(r+.5)*S+.0171,ys=new Set();this.each(x,z,.05,b=>{if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&b.y1<9+(this.hMax||0)&&b.y1>(this.def.low||-.5))ys.add(Math.round(b.y1*1000)/1000)});const gh=this.H?this.H(x,z):0;if(this.H){for(const y of ys)if(y<gh-.02)ys.delete(y);ys.add(gh)}
       const l=[];for(const y of ys){let Y=y;for(const q of[.02,.22,.42]){if(!this.overlap(x,y+q,z,.345,1.78-q)){l.push({x,y:Y,z,h:y-gh,n:[],i:0});break}}}for(let i=l.length-1;i>=0;i--)if(l.some(q=>q.y>l[i].y+.01&&q.y<l[i].y+.5))l.splice(i,1);cells[r*w+c]=l;for(const n of l){n.i=nodes.length;nodes.push(n)}}
     const near=(c,r,y)=>{if(c<0||r<0||c>=w||r>=h)return null;for(const n of cells[r*w+c])if(Math.abs(n.y-y)<=.62)return n;return null};
     const ok=(a,b)=>{const mx=(a.x+b.x)/2,mz=(a.z+b.z)/2,f=this.floorAt(mx,mz,Math.max(a.y,b.y)+.05);if(Math.abs(f-a.y)>.47||Math.abs(f-b.y)>.47)return false;return!this.overlap(mx,Math.max(f,Math.min(a.y,b.y))+.44,mz,.345,1.3)};
