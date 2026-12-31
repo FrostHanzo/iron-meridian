@@ -105,7 +105,7 @@ export const ATTS={
  brake:{name:'Muzzle brake',d:'30% less side kick, settles faster',on:[AR,'SMG','LMG'],grp:'b'},
  quick:{name:'Quickdraw',d:'Aim 30% faster',on:[AR,'SMG','LMG','Shotgun','Pistol']},
  stock:{name:'Adjustable stock',d:'Move faster while aiming',on:[AR,'SMG','LMG','Shotgun']},
- fast:{name:'Fast mag',d:'Reload 35% faster',on:ALL,grp:'m',not:['breacher','lancer','judge','drover','vesper','rail','bastion']},
+ fast:{name:'Fast mag',d:'Reload 35% faster',on:ALL,grp:'m',not:['breacher','lancer','judge','drover','vesper','bastion']},
  ext:{name:'Extended clip',d:'More rounds per mag',on:ALL,grp:'m0',not:['judge','rail']},
  taped:{name:'Taped mags',d:'Every other reload takes half the time',on:[AR,'SMG'],grp:'m'},
  hcal:{name:'High caliber',d:'Headshots do 35% more damage',on:[AR,'SMG','LMG','Sniper']},
@@ -117,7 +117,28 @@ export const ATTS={
  rapid:{name:'Rapid fire',d:'Fires faster, less range',on:['SMG'],not:['shrike']},
  cpu:{name:'Ballistics CPU',d:'Steadier scope',on:['Sniper']},
 };
-export const canAtt=(k,id)=>ATTS[k].on.includes(GUNS[id].cls)&&!(ATTS[k].not||[]).includes(id)&&!(k==='supp'&&GUNS[id].int);
+export const baseOf=id=>{const i=id.indexOf('.');return i<0?id:id.slice(0,i)};
+export const canAtt=(k,id)=>{const g=GUNS[id],b=baseOf(id),f=g.fix;return ATTS[k].on.includes(g.cls)&&!(ATTS[k].not||[]).includes(b)&&!(k==='supp'&&g.int)&&!(f&&(f===k||ATTS[k].grp&&ATTS[f].grp===ATTS[k].grp))};
+// ---- weapon variants ----
+// Ten for every gun: 3 enlisted, 4 professional, 3 elite. Each gives up as many points as it gains: one, two or three.
+// A few come with an attachment that cannot be taken off, and gain one point less for it.
+// Their ids are the gun's id with a dot and a number. They answer to GUNS[id] but are left out when the guns are listed.
+export const TIERS=[{n:'Enlisted',c:'#8fd07a'},{n:'Professional',c:'#6ab4ff'},{n:'Elite',c:'#ffc84a'}],VT=[0,0,0,1,1,1,1,2,2,2],varsOf=b=>VT.map((_,i)=>b+'.'+i);
+export const PTS={dmg:'Damage',acc:'Accuracy',rng:'Range',rate:'Fire rate',mob:'Mobility',hand:'Handling',ammo:'Ammo'};
+export const ptsText=id=>{const g=GUNS[id];return g.pts?Object.entries(g.pts).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${v>0?'+':'−'}${Math.abs(v)} ${PTS[k]}`).join(', ')+(g.fix?`. Built in: ${ATTS[g.fix].name}`:''):'The standard gun'};
+{const W=[['Ashen Pale Drab Plain Dusty Chalk Slate Flint Tin Salt Bone Smoke Grit Cinder Lead Gravel Frosted Bare Worn Dull Milky Foggy Stone Sooty Rusty Muted','Sparrow Mule Badger Crow Hound Weasel Mason Drifter Courier Private Digger Anvil Lantern Spade Kettle Hammer Marcher Porter Signal Bucket Rivet Sentry Boot Picket Wrench Compass'],['Cobalt Crimson Emerald Violet Amber Scarlet Azure Jade Copper Indigo Coral Teal Ruby Saffron Lime Magenta Turquoise Tangerine Navy Olive Plum Citrus Arctic Electric Tropic Neon','Viper Falcon Marauder Tempest Lynx Piranha Comet Drake Raider Cyclone Mantis Jaguar Riptide Hornet Specter Cobra Nomad Vandal Rocket Tiger Razor Ambush Fang Rogue Surge Scorpion'],['Gilded Royal Imperial Ancient Sovereign Hallowed Velvet Midas Regal Opulent Eternal Sacred Grand Majestic Baroque Exalted Noble Fabled Infernal Celestial Mythic Vintage Lavish Radiant Ivory Dynastic','Heirloom Tyrant Duchess Oracle Phoenix Monarch Reliquary Baron Leviathan Crown Emperor Serenade Verdict Titan Tombstone Chandelier Overture Scepter Maestro Pharaoh Colossus Legacy Judgment Gambler Sultan Requiem']].map(t=>t.map(s=>s.split(' ')));
+ const FIX=[null,['grip','brake','long','reflex','laser','stock','quick'],['holo','supp','ext','hcal','rapid','fmj','acog','taped','cpu']],n=[0,0,0];let gi=0;
+ for(const b of Object.keys(GUNS)){const G=GUNS[b];let s=7919+[...b].reduce((a,c)=>a*33+c.charCodeAt(0)|0,5381);s=Math.abs(s)%2147483646+1;const r=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<5;i++)r();
+  const odd=G.rocket||G.xb||G.blade,C=odd?['acc','mob','hand','ammo']:Object.keys(PTS).filter(k=>!(k==='rate'&&G.mag===1)),seen=new Set(),fixAt=[3+(r()*4|0),7+(r()*3|0)];
+  VT.forEach((t,i)=>{let fix=null;if(fixAt.includes(i)){const L=FIX[t].filter(k=>canAtt(k,b)&&!(k==='ext'&&G.mag<3));if(L.length)fix=L[r()*L.length|0]}
+   let P,key;do{P={};const k=C.slice().sort(()=>r()-.5),up=k.slice(0,Math.ceil(k.length/2)),dn=k.slice(Math.ceil(k.length/2));for(let j=0;j<t+1-(fix?1:0);j++){const L=up.filter(q=>(P[q]||0)<2);const q=L[r()*L.length|0];P[q]=(P[q]||0)+1}for(let j=0;j<t+1;j++){const L=dn.filter(q=>(P[q]||0)>-2);const q=L[r()*L.length|0];P[q]=(P[q]||0)-1}key=JSON.stringify(Object.entries(P).sort())+fix}while(seen.has(key));seen.add(key);
+   const N=n[t]++,A=W[t][0],B=W[t][1],nm=A[N%26]+' '+B[(N*7+(N/26|0)*5+(N/26|0))%26];
+   const g={...G,name:G.name+' '+nm,vn:nm,base:b,v:i,tier:t,pts:P,fix,skin:t===1?'p'+(N%26):t?'e'+(gi*5+i*7)%8:'n'+(gi*3+i)%10},p=k=>P[k]||0,st=(G.st||[50,50,50,50,50]).slice();
+   const sc=(a,k)=>a&&a.map(v=>+(v*k).toFixed(3));if(p('dmg'))g.dmg=sc(G.dmg,1+.05*p('dmg'));if(p('rng'))g.rng=sc(G.rng,1+.1*p('rng'));if(p('acc')){g.vk=sc(G.vk,1-.1*p('acc'));g.hip=sc(G.hip,1-.06*p('acc'))}
+   if(p('rate')){const k=1+.05*p('rate');g.rpm=Math.round(G.rpm*k);if(G.brpm)g.brpm=Math.round(G.brpm*k);if(G.bolt)g.bolt=G.bolt/k}
+   if(p('mob')){g.move=G.move*(1+.02*p('mob'));g.adsMove=Math.min(.95,G.adsMove*(1+.08*p('mob')))}if(p('hand')){const k=1-.09*p('hand');g.ads=G.ads*k;g.rel=sc(G.rel||[2.5,3],k);if(G.shell)g.shell=sc(G.shell,k)}
+   if(p('ammo')){const k=1+.12*p('ammo');if(G.mag>5)g.mag=Math.round(G.mag*k);g.res=Math.max(1,Math.round(G.res*(G.mag>5?1:1+.25*p('ammo'))))}
+   ['rate','dmg','rng','acc','mob'].forEach((k,j)=>st[j]=Math.max(4,Math.min(100,st[j]+6*p(k))));g.st=st;Object.defineProperty(GUNS,b+'.'+i,{value:g,enumerable:false})});gi++}}
 export const PERKS={light:{t:1,name:'Lightweight',d:'Move 7% faster, no fall damage'},hard:{t:1,name:'Hardline',d:'Streaks cost 20% less'},flak:{t:1,name:'Flak jacket',d:'Take far less explosive damage'},blind:{t:1,name:'Blind eye',d:'Drones, turrets, dogs and helicopters ignore you'},ghost:{t:1,name:'Ghost',d:'Bots lose track of you while you move'},
  cold:{t:2,name:'Cold-blooded',d:'Harder to spot, hidden from thermal scopes and target finders'},hands:{t:2,name:'Fast hands',d:'Swap and throw faster'},scav:{t:2,name:'Scavenger',d:'Resupply from fallen players'},tough:{t:2,name:'Toughness',d:'Flinch less when shot'},wired:{t:2,name:'Hard wired',d:'Immune to EMPs, jammers and shock spikes'},
  dex:{t:3,name:'Dexterity',d:'Aim sooner after sprinting, climb faster'},cond:{t:3,name:'Extreme conditioning',d:'Sprint twice as long'},eng:{t:3,name:'Engineer',d:'See enemy mines and gadgets through walls'},dead:{t:3,name:'Dead silence',d:'Silent footsteps'},mask:{t:3,name:'Tactical mask',d:'Shrug off flash and concussion'},aware:{t:3,name:'Awareness',d:'Enemy footsteps are louder'},steady:{t:2,name:'Steady aim',d:'35% tighter hip fire'},stalk:{t:3,name:'Stalker',d:'Walk at almost full speed while aiming'},reach:{t:3,name:'Long reach',d:'Lunge further with the knife'}};
@@ -134,18 +155,41 @@ export const lims=c=>({p:c.wild.includes('gun1')?3:2,s:c.wild.includes('gun2')?2
 export const cost=c=>(c.p?1+c.p.atts.length:0)+(c.s?1+c.s.atts.length:0)+c.perks.length+(c.leth?c.lethN:0)+(c.tac?c.tacN:0)+c.wild.length;
 export function legal(c){const L=lims(c);if(c.p)c.p.atts=c.p.atts.filter(a=>ATTS[a]&&canAtt(a,c.p.id)).slice(0,L.p);if(c.s){if(!GUNS[c.s.id].sec&&!c.wild.includes('over'))c.s={id:'viper',atts:[],camo:'none'};const o=!GUNS[c.s.id].sec;c.s.atts=c.s.atts.filter(a=>ATTS[a]&&canAtt(a,c.s.id)).slice(0,o?2:L.s)}
   const n={1:0,2:0,3:0};c.perks=c.perks.filter(k=>PERKS[k]&&++n[PERKS[k].t]<=L[PERKS[k].t]);if(!c.wild.includes('danger'))c.lethN=Math.min(1,c.lethN);if(c.wild.includes('tact')){c.leth=null;c.lethN=0;c.tacN=Math.min(3,c.tacN)}else c.tacN=Math.min(2,c.tacN);return c}
-export const CAMOS={none:'Standard',desert:'Dune',wood:'Timber',arctic:'Frost',tiger:'Redstripe',carbon:'Carbon',cherry:'Cherry blossom',gold:'Gold',diamond:'Diamond'};
+export const CAMOS={none:'Standard',desert:'Dune',wood:'Timber',arctic:'Frost',tiger:'Redstripe',carbon:'Carbon',cherry:'Cherry blossom',gold:'Gold',diamond:'Diamond',platinum:'Platinum',damascus:'Damascus',obsidian:'Obsidian'};
+// the reward nobody lists: it answers to its name but never shows up in a menu
+Object.defineProperty(STREAKS,'nuke',{value:{n:'Tactical nuke',c:0,d:''},enumerable:false});
 export function buildStats(id,atts=[]){
-  const g={...GUNS[id],id,atts,pen:1};for(const k of['rel','vk','hip','rng'])if(g[k])g[k]=[...g[k]];if(!g.rel)g.rel=[2.5,3];if(g.int)g.supp=1;
+  const g={...GUNS[id],id,atts,pen:1},bs=baseOf(id);if(g.fix)atts=[g.fix,...atts];for(const k of['rel','vk','hip','rng'])if(g[k])g[k]=[...g[k]];if(!g.rel)g.rel=[2.5,3];if(g.int)g.supp=1;
   for(const a of atts){if(a==='supp'){g.supp=1;const k=g.cls==='SMG'?.75:g.cls==='Shotgun'||g.cls==='Pistol'?.9:.7;g.rng=g.rng.map(v=>v*k)}if(a==='long')g.rng=g.rng.map(v=>v*1.15);if(a==='grip')g.vk=g.vk.map(v=>v*.8);if(a==='quick')g.ads*=.7;if(a==='fast')g.rel=g.rel.map(v=>v*.65);if(a==='ext')g.mag=Math.round(g.mag*1.34);if(a==='stock')g.adsMove=Math.min(.95,g.adsMove*2.05);if(a==='laser')g.hip=g.hip.map(v=>v*.65);if(a==='fmj')g.pen=1.8;if(a==='cpu')g.steady=.35;
     if(a==='rapid'){g.rpm=Math.round(g.rpm*1.25);g.rng=g.rng.map(v=>v*.7)}
     if(a==='brake'){g.vk[2]*=.7;g.vk[3]*=.7;g.cs*=1.12}if(a==='hcal')g.head*=1.35;if(a==='taped')g.taped=1;if(a==='bipod')g.bipod=1;if(a==='tknife')g.tk=1;if(a==='gl'||a==='key')g.ub=a;if(a==='dw'){g.dw=1;g.noads=1;g.mag*=2;g.res=Math.round(g.res*1.5);g.hip=g.hip.map(v=>v*1.15);g.rel=g.rel.map(v=>v*1.45);g.move*=.98}if(a==='vzoom')g.vz=1;
-    if(a==='sel'){const q=SEL[id];if(q){g.vk[2]=-q[0];g.vk[3]=q[0];g.cs=q[1]}else g.cs*=g.burst||!g.auto?.72:1.08;if(g.burst){g.burst=0;g.auto=1;g.rpm=id==='kestrel'?750:937}else if(g.auto){g.auto=0;g.burst=3;g.brpm=Math.max(937,g.rpm);g.bgap=.13}else{g.auto=1;g.rpm=q&&q[2]||Math.min(g.rpm,535)}}
+    if(a==='sel'){const q=SEL[bs];if(q){g.vk[2]=-q[0];g.vk[3]=q[0];g.cs=q[1]}else g.cs*=g.burst||!g.auto?.72:1.08;if(g.burst){g.burst=0;g.auto=1;g.rpm=bs==='kestrel'?750:937}else if(g.auto){g.auto=0;g.burst=3;g.brpm=Math.max(937,g.rpm);g.bgap=.13}else{g.auto=1;g.rpm=q&&q[2]||Math.min(g.rpm,535)}}
     if(a==='reflex'||a==='holo'||a==='tf')g.optic=a;if(a==='holo')g.fov-=3;if(a==='tf'){g.fov-=6;g.finder=1}if(a==='acog'||a==='hybrid'||a==='dual'){g.optic=a;g.fov=g.cls==='Sniper'?28:32;g.ads*=g.cls==='Sniper'?.85:1.12;if(a==='dual')g.thermal=1;if(a==='hybrid')g.hyb=1;if(g.cls==='Sniper')g.scope=0}if(a==='mms'){g.optic=a;g.mms=1}}
   return g;
 }
 // ---------- materials ----------
 let mats;
+// the three camos at the end of the road
+function masteryTex(c,w,h,k,r){const all=f=>{for(const ox of[-w,0,w])for(const oy of[-h,0,h]){c.save();c.translate(ox,oy);f();c.restore()}};
+  if(k==='platinum'){c.fillStyle='#dfe3e8';c.fillRect(0,0,w,h);for(let i=0;i<1400;i++){const v=205+r()*50;c.fillStyle=`rgba(${v},${v+2},${v+6},.35)`;c.fillRect(r()*w,r()*h,50+r()*110,1)}for(let i=0;i<70;i++){const x=r()*w,y=r()*h,a=r()*6.28,l=26+r()*70;all(()=>{c.strokeStyle='rgba(120,132,150,.45)';c.lineWidth=1.6;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+Math.cos(a+.7)*l*.6,y+Math.sin(a+.7)*l*.6,x+Math.cos(a)*l,y+Math.sin(a)*l);c.stroke()})}return}
+  if(k==='obsidian'){c.fillStyle='#07070a';c.fillRect(0,0,w,h);const P=[];for(let i=0;i<46;i++)P.push([r()*w,r()*h,r()]);const im=c.getImageData(0,0,w,h),d=im.data;for(let y=0;y<h;y++)for(let x=0;x<w;x++){let a=1e9,b=1e9,q=0;for(const p of P){let dx=Math.abs(x-p[0]),dy=Math.abs(y-p[1]);if(dx>w/2)dx=w-dx;if(dy>h/2)dy=h-dy;const e=Math.sqrt(dx*dx+dy*dy);if(e<a){b=a;a=e;q=p[2]}else if(e<b)b=e}const g=b-a,i=(y*w+x)*4,s=6+q*26+Math.max(0,20-a*.35);if(g<3.2){const t=1-g/3.2;d[i]=s+t*205;d[i+1]=s+t*120;d[i+2]=s*1.3+t*28}else{d[i]=s;d[i+1]=s;d[i+2]=s*1.35}}c.putImageData(im,0,0);return}
+  // folded steel: bands bent by slow waves, every band another colour of the heat-tint
+  const im=c.getImageData(0,0,w,h),d=im.data,T=6.28318,p=Array.from({length:8},()=>r()*T);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const u=x/w*T,v=y/h*T;const f=Math.sin(u+p[0]+1.4*Math.sin(v+p[1]))*1.6+Math.sin(v*2+p[2]+1.1*Math.sin(u*2+p[3]))*1.1+Math.sin(u*3-v*2+p[4]+Math.sin(v*3+p[5]))*.55;const b=.5+.5*Math.sin(f*11),e=Math.pow(b,3),H=f*.9+p[6],L=.18+.82*e,i=(y*w+x)*4;d[i]=255*L*(.55+.45*Math.sin(H));d[i+1]=255*L*(.34+.34*Math.sin(H+2.3));d[i+2]=255*L*(.70+.30*Math.sin(H+4.4));d[i+3]=255}c.putImageData(im,0,0)}
+// the finishes supply drop guns come in: plain and grey, bright and patterned, engraved metal, and the wood that goes with it
+function variantTex(c,w,h,k,r){const n=+k.slice(1),T=k[0];for(let i=0;i<n*3+5;i++)r();const all=f=>{for(const ox of[-w,0,w])for(const oy of[-h,0,h]){c.save();c.translate(ox,oy);f();c.restore()}};
+  const pat=(q,cols)=>{const pick=()=>cols[r()*cols.length|0];
+    if(q===0)for(let i=0;i<70;i++){const x=r()*w,y=r()*h,a=r()*6.28,z=30+r()*90,C=pick();all(()=>{c.save();c.translate(x,y);c.rotate(a);c.fillStyle=C;c.beginPath();c.moveTo(0,0);c.lineTo(z,z*.3);c.lineTo(z*.4,z);c.fill();c.restore()})}
+    if(q===1)for(let y=0;y<32;y++)for(let x=0;x<32;x++)if(r()<.62){c.fillStyle=pick();c.fillRect(x*16,y*16,r()<.4?32:16,16)}
+    if(q===2)for(let i=-4;i<8;i++){c.fillStyle=cols[(i+8)%cols.length];c.beginPath();c.moveTo(i*128,0);c.lineTo(i*128+44,0);c.lineTo(i*128+44+512,512);c.lineTo(i*128+512,512);c.fill()}
+    if(q===3)for(let y=-1;y<11;y++)for(let x=-1;x<10;x++){const X=x*64+(y&1?32:0),Y=y*51.2;c.fillStyle=pick();c.globalAlpha=.75;c.beginPath();for(let a=0;a<6;a++)c.lineTo(X+Math.sin(a*1.0472)*30,Y+Math.cos(a*1.0472)*30);c.fill();c.globalAlpha=1}
+    if(q===4)for(let j=0;j<16;j++){c.strokeStyle=cols[j%cols.length];c.lineWidth=13;c.beginPath();for(let x=0;x<=w;x+=8)c.lineTo(x,j*32+Math.sin(x/w*12.566+j*.8)*16);c.stroke()}
+    if(q===5)for(let i=0;i<34;i++){const x=r()*w,y=r()*h,R=18+r()*50,C=pick();all(()=>{for(let t=0;t<4;t++){c.strokeStyle=C;c.lineWidth=5;c.beginPath();c.ellipse(x,y,R*(1-t*.23),R*.7*(1-t*.23),i,0,7);c.stroke()}})}};
+  if(T==='n'){const v=[226,196,150,104,74,212,168,122,92,58][n],g=d=>{const q=Math.max(16,Math.min(246,v+d));return`rgb(${q},${q+1},${q+2})`};c.fillStyle=g(0);c.fillRect(0,0,w,h);pat([1,2,4,0,5,3,0,1,2,4][n],[g(-13),g(11),g(-6)]);return}
+  if(T==='p'){const H=[215,350,150,275,42,8,205,155,25,240,14,180,345,45,85,310,174,28,222,75,290,55,200,222,120,300][n],H2=(H+[180,40,150,210][n%4])%360,L=[18,24].includes(n)?20:n===19?30:n===23?26:46;c.fillStyle=`hsl(${H} 68% ${L}%)`;c.fillRect(0,0,w,h);pat(n%6,[`hsl(${H} 74% ${L+13}%)`,`hsl(${H} 62% ${L-15}%)`,`hsl(${H2} 70% 52%)`,'#15181b',`hsl(${H} 68% ${L}%)`]);return}
+  if(T==='w'){const[a,b]=[['#5a3019','#2e170b'],['#7c3a20','#451b0d'],['#2d211b','#130d0a'],['#a06c38','#6b4320'],['#64371d','#331a0c'],['#3b2118','#1c0e09'],['#8a4a26','#4f2611'],['#6f5232','#40301c']][n];c.fillStyle=a;c.fillRect(0,0,w,h);for(let i=0;i<150;i++){const y=r()*h,am=3+r()*9,ph=r()*6;c.strokeStyle=b;c.globalAlpha=.14+r()*.4;c.lineWidth=.8+r()*2.6;c.beginPath();for(let x=0;x<=w;x+=8)c.lineTo(x,y+Math.sin(x/w*6.283+ph)*am+Math.sin(x/w*18.85+ph)*am*.3);c.stroke()}c.globalAlpha=1;return}
+  const[a,b,d]=[['#d8a53a','#f6d680','#5a3a0c'],['#d09a80','#f2cdb8','#5b2f22'],['#c9ced2','#f4f8fa','#3f474c'],['#b9782f','#e3ad66','#48290c'],['#2a2826','#d9a840','#0d0c0b'],['#e0b850','#fff0b4','#6e4d12'],['#8f9a86','#d8e2c8','#2f3a2a'],['#c8a24a','#ecd9a0','#3d2c10']][n];c.fillStyle=a;c.fillRect(0,0,w,h);for(let i=0;i<500;i++){c.fillStyle=b;c.globalAlpha=.10;c.fillRect(r()*w,r()*h,30+r()*70,1)}c.globalAlpha=1;
+  // scrollwork: curls that branch, cut dark with a bright lip
+  const curl=(x,y,R,s,a0)=>all(()=>{for(const[o,col,lw]of[[1.6,b,3],[0,d,3.4]]){c.strokeStyle=col;c.lineWidth=lw;c.lineCap='round';c.beginPath();for(let t=0;t<=1;t+=.02){const q=R*(1-t*.88),A=a0+s*t*9.5;c.lineTo(x+Math.cos(A)*q+o,y+Math.sin(A)*q+o)}c.stroke()}});for(let gy=0;gy<5;gy++)for(let gx=0;gx<5;gx++){const s=(gx+gy)%2?1:-1,x=gx*102.4+50+(r()-.5)*16,y=gy*102.4+50+(r()-.5)*16,q=r()*6.28;curl(x,y,42+r()*8,s,q);curl(x+Math.cos(q)*50,y+Math.sin(q)*50,17+r()*6,-s,q+3.1)}}
 function camoTex(k){const pal={desert:['#a48a5e','#7d6540','#c4ab7c','#5c4a30'],wood:['#4a5232','#2c3120','#6b5a3a','#1b1d16'],arctic:['#dfe5e8','#9fb0ba','#f6f8f8','#5f707a'],tiger:['#a32a1c','#160e0d','#c9432c','#2a1210']}[k];
   return canvasTex(512,512,(c,w,h)=>{let s=k.length*77+5;const r=()=>(s=(s*16807)%2147483647)/2147483647;
     if(k==='cherry'){ // night-plum ground, ink branches, five-petal blossoms and loose petals; wraps at every edge
@@ -158,6 +202,8 @@ function camoTex(k){const pal={desert:['#a48a5e','#7d6540','#c4ab7c','#5c4a30'],
         c.strokeStyle='#b3235f';c.lineWidth=1.3;for(let p=0;p<9;p++){const b=p*.698,l=R*(.26+(p%3)*.06);c.beginPath();c.moveTo(0,0);c.lineTo(Math.cos(b)*l,Math.sin(b)*l);c.stroke();c.fillStyle='#ffd873';c.beginPath();c.arc(Math.cos(b)*l,Math.sin(b)*l,1.9,0,7);c.fill()}c.fillStyle='#a11a52';c.beginPath();c.arc(0,0,R*.09,0,7);c.fill();c.restore()});
       for(let i=0;i<44;i++){const x=r()*w,y=r()*h,a=r()*6.28,R=5+r()*5;all(()=>{c.save();c.translate(x,y);c.rotate(a);c.fillStyle=i%3?'#f6a9c4':'#ffd9e6';c.beginPath();c.ellipse(0,0,R,R*.55,0,0,7);c.fill();c.restore()})}
       for(const[x,y]of tips){const n=1+(r()*2.4|0);for(let i=0;i<n;i++)bloom(x+(r()-.5)*46,y+(r()-.5)*46,20+r()*17,r()*6.28,r()<.35)}return}
+    if(k==='platinum'||k==='damascus'||k==='obsidian'){masteryTex(c,w,h,k,r);return}
+    if(/^[npew]\d/.test(k)){variantTex(c,w,h,k,r);return}
     if(k==='carbon'){for(let y=0;y<64;y++)for(let x=0;x<64;x++){const v=((x+y)%4<2)?38:22;c.fillStyle=`rgb(${v},${v+1},${v+3})`;c.fillRect(x*8,y*8,8,8)}return}
     if(k==='gold'||k==='diamond'){const b=k==='gold'?[214,158,48]:[196,214,226];c.fillStyle=`rgb(${b})`;c.fillRect(0,0,w,h);for(let i=0;i<900;i++){const x=r()*w,y=r()*h,q=r()*36-18;c.fillStyle=`rgba(${b.map(v=>Math.max(0,Math.min(255,v+q*2)))},.5)`;if(k==='gold')c.fillRect(x,y,40+r()*60,1);else{c.beginPath();c.moveTo(x,y);c.lineTo(x+r()*40-10,y+r()*40);c.lineTo(x-r()*30,y+r()*30);c.fill()}}return}
     c.fillStyle=pal[0];c.fillRect(0,0,w,h);for(let l=1;l<4;l++)for(let i=0;i<26;i++){c.fillStyle=pal[l];c.beginPath();const X=r()*w,Y=r()*h,st=k==='tiger';for(const ox of[-w,0,w])for(const oy of[-h,0,h]){let q=s;for(let a=0;a<9;a++){const t=a/9*6.283,R=(st?14:22)+((q=(q*16807)%2147483647)/2147483647)*42;const px=X+ox+Math.cos(t)*R*(st?2.6:1.25),py=Y+oy+Math.sin(t)*R*(st?.35:.75);a?c.lineTo(px,py):c.moveTo(px,py)}c.closePath()}c.fill()}})}
@@ -191,7 +237,7 @@ function M(){if(mats)return mats;
   return mats}
 const camoM={};const sw={};export const swatch=k=>{if(sw[k])return sw[k];if(k==='none')return sw[k]='';const s=camoTex(k).image,c=document.createElement('canvas');c.width=160;c.height=100;c.getContext('2d').drawImage(s,0,0,320,200,0,0,160,100);return sw[k]=c.toDataURL('image/jpeg',.85)};
 
-function skin(base,camo){if(!camo||camo==='none')return base;return camoM[camo]||(camoM[camo]=(()=>{const t=camoTex(camo);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(5,5);const shiny=camo==='gold'?.95:camo==='diamond'?.9:.1;return worn(new THREE.MeshStandardMaterial({map:t,metalness:shiny,roughness:camo==='gold'?.28:camo==='diamond'?.16:camo==='carbon'?.4:camo==='cherry'?.5:.75,color:0xffffff}),.55)})())}
+function skin(base,camo){if(!camo||camo==='none')return base;return camoM[camo]||(camoM[camo]=(()=>{const t=camoTex(camo);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(5,5);const vk=/^[npew]\d/.test(camo)?camo[0]:'',mt=camo==='platinum'||camo==='damascus'||camo==='obsidian',shiny=mt?camo==='obsidian'?.55:.95:camo==='gold'?.95:camo==='diamond'?.9:vk==='e'?.92:vk==='n'?.35:vk==='p'?.25:.1;return worn(new(camo==='damascus'||camo==='obsidian'?THREE.MeshPhysicalMaterial:THREE.MeshStandardMaterial)({...(camo==='damascus'?{iridescence:1,iridescenceIOR:1.7,iridescenceThicknessRange:[180,520]}:camo==='obsidian'?{clearcoat:1,clearcoatRoughness:.05,iridescence:.5,iridescenceIOR:1.5}:{}),map:t,metalness:shiny,roughness:mt?{platinum:.18,damascus:.24,obsidian:.14}[camo]:vk?{n:.5,p:.42,e:.30,w:.38}[vk]:camo==='gold'?.28:camo==='diamond'?.16:camo==='carbon'?.4:camo==='cherry'?.5:.75,color:0xffffff}),.55)})())}
 
 // ---------- modelling helpers: +a forward, +y up, width across x ----------
 // round the shading over small steps so bevels catch the light in one clean line
@@ -200,9 +246,9 @@ function crease(g,cos=.68){const p=g.attributes.position,n=g.attributes.normal,m
   for(const l of m.values())for(const i of l){let x=0,y=0,z=0;const X=F[i*3],Y=F[i*3+1],Z=F[i*3+2],L=Math.hypot(X,Y,Z)||1e-12;for(const j of l){const U=F[j*3],V=F[j*3+1],W=F[j*3+2],M=Math.hypot(U,V,W)||1e-12;if((X*U+Y*V+Z*W)/(L*M)>cos){x+=U;y+=V;z+=W}}const q=Math.hypot(x,y,z)||1;n.setXYZ(i,x/q,y/q,z/q)}n.needsUpdate=true}
 function crown(g){g.computeBoundingBox();const b=g.boundingBox,c=(b.min.y+b.max.y)/2,h=(b.max.y-b.min.y)/2,p=g.attributes.position,n=g.attributes.normal;if(h<.012)return;for(let i=0;i<p.count;i++){const z=n.getZ(i);if(Math.abs(z)<.8)continue;const t=Math.max(-1,Math.min(1,(p.getY(i)-c)/h)),y=n.getY(i)+t*Math.abs(t)*.34,l=Math.hypot(n.getX(i),y,z);n.setXYZ(i,n.getX(i)/l,y/l,z/l)}}
 const CAL={mako:'5.56',volkov:'7.62',halberd:'7.62',viper:'5.7',judge:'.357',longbow:'.50 BMG',breacher:'12 GA',lancer:'12 GA',tempest:'12 GA',hornet:'4.6',sentinel:'.45',archer:'.50 BMG',javelin:'.338',arbiter:'.408',outrider:'.338',kolkov:'7.62',cossack:'5.45',union:'.45',falkner:'9MM',anvil:'.50',dingo:'6.8',patriot:'5.56',mistral:'5.56',warden:'5.56',cobalt:'6.8',osprey:'5.56',sahara:'5.56',wolfram:'5.56',garrison:'7.62',meister:'9MM',sirocco:'9MM',chopper:'.45',mule:'7.62',taiga:'7.62',bastion:'12 GA',jackal:'12 GA',monarch:'.338',steppe:'7.62',liberty:'.45'};
-function engrave(g,id){ // name, calibre and serial cut into the first clear flat on the left side, with screws and a selector
+function engrave(g,id,full=id){ // name, calibre and serial cut into the first clear flat on the left side, with screws and a selector
   g.updateMatrixWorld(true);const M=[];g.traverse(o=>{if(o.isMesh&&!o.material.transparent)M.push(o)});const R=new THREE.Raycaster(),o=new THREE.Vector3(),d=new THREE.Vector3(1,0,0),at=(a,y)=>{o.set(-.3,y,-a);R.set(o,d);const h=R.intersectObjects(M,false)[0];return h?h.point.x:null},flat=(a,y,w,h)=>{const x=at(a,y);if(x===null||x>-.008)return null;for(const[u,v]of[[-1,-1],[1,-1],[-1,1],[1,1],[0,0]]){const q=at(a+u*w/2,y+v*h/2);if(q===null||Math.abs(q-x)>.0005)return null}return x};
-  const nm=GUNS[id].name.toUpperCase(),ser=(id.length*7919+id.charCodeAt(0)*131+id.charCodeAt(1)*17)%90000+10000;let done=0;
+  const nm=GUNS[full].name.toUpperCase(),ser=(id.length*7919+id.charCodeAt(0)*131+id.charCodeAt(1)*17)%90000+10000;let done=0;
   const put=(txt,sz,W,H,cands,op=.62)=>{for(const[a,y]of cands){const x=flat(a,y,W,H);if(x===null)continue;const t=canvasTex(512,Math.round(512*H/W),(c,w,h)=>{c.clearRect(0,0,w,h);c.fillStyle='#d8d6cc';c.textBaseline='middle';txt.forEach((l,i)=>{c.font=`${i?500:700} ${sz*(i?.72:1)}px "Saira Condensed",Arial,sans-serif`;c.fillText(l,6,h*(i+.5)/txt.length+2)})});const e=new THREE.Mesh(new THREE.PlaneGeometry(W,H).rotateY(-Math.PI/2),new THREE.MeshStandardMaterial({map:t,transparent:true,opacity:op,roughness:.6,metalness:.1,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));e.position.set(x-.0003,y,-a);g.add(e);return[a,y]}return null};
   const C=[];for(const y of[.038,.032,.044,.026,.05])for(const a of[.055,.08,.03,.11,.0,.14,-.05,-.1,-.16,-.22,.2])C.push([a,y]);const small=GUNS[id].sec;
   const p1=put([nm+(CAL[id]?'  CAL '+CAL[id]:''),'NO. '+ser+'  IM ORDNANCE'],small?66:62,small?.044:.062,small?.0085:.012,C);
@@ -212,6 +258,7 @@ function engrave(g,id){ // name, calibre and serial cut into the first clear fla
   if(!small)for(const[a,y]of[[-.02,.014],[-.012,.02],[.0,.016],[-.03,.022]]){const x=flat(a,y,.012,.008);if(x===null)continue;const c=new THREE.Mesh(new THREE.CylinderGeometry(.0048,.0052,.004,18).rotateZ(Math.PI/2),m.steel),l=new THREE.Mesh(new THREE.BoxGeometry(.0034,.0046,.017),m.steel);c.position.set(x-.0018,y,-a);l.position.set(x-.0042,y,-a-.006);l.rotation.x=-.25;g.add(c,l);break}}
 const M_=()=>mats;
 export function buildGun(id,atts=[],camo='none',lod){
+  const full=id,vr=GUNS[id];let wd=null;if(vr.base){if(vr.fix)atts=[vr.fix,...atts];if(camo==='none'||!camo){camo=vr.skin;if(camo[0]==='e')wd='w'+camo.slice(1)}id=vr.base}
   const m=M(),g=new THREE.Group(),P={};const mag=new THREE.Group(),bolt=new THREE.Group();g.add(mag,bolt);
   const add=(geo,mat,par=g)=>{const e=new THREE.Mesh(geo,mat);par.add(e);return e};
   const ex=(pts,w,mat,par,b=.0018,x=0)=>{const s=new THREE.Shape();pts.forEach((p,i)=>i?s.lineTo(p[0],p[1]):s.moveTo(p[0],p[1]));const bb=Math.min(b,w*.3);const e=new THREE.ExtrudeGeometry(s,{depth:Math.max(.0005,w-2*bb),bevelSize:bb,bevelThickness:bb,bevelSegments:lod?1:3,bevelOffset:-bb});if(!lod){crease(e);if(w>.024&&w<.09)crown(e)}e.translate(0,0,-w/2+bb);e.rotateY(Math.PI/2);if(x)e.translate(x,0,0);return add(e,mat,par)};
@@ -222,7 +269,7 @@ export function buildGun(id,atts=[],camo='none',lod){
   const ring=(r,t,a,y,mat)=>{const c=new THREE.TorusGeometry(r,t,8,24);c.translate(0,y,-a);return add(c,mat)};
   const guard=(a0,a1,y0,y1)=>{ex([[a0,y1],[a0+.004,y0+.006],[a0+.012,y0],[a1-.01,y0],[a1,y0+.01],[a1+.002,y1],[a1-.003,y1],[a1-.006,y0+.011],[a1-.013,y0+.004],[a0+.014,y0+.004],[a0+.009,y0+.008],[a0+.005,y1]],.011,m.steel);ex([[a0+.021,y1],[a0+.026,y1-.012],[a0+.023,y1-.024],[a0+.027,y1-.024],[a0+.031,y1-.012],[a0+.028,y1]],.006,m.dark)};
   const pins=(l)=>{if(!lod)for(const[a,y,w,r=.0032]of l)cx(r,a,y,w,m.bright)};
-  const S=skin(m.steel,camo),B=skin(m.poly,camo),Tn=skin(m.tan,camo),Od=skin(m.od,camo),Wd=skin(m.wood,camo);
+  const S=skin(m.steel,camo),B=skin(m.poly,wd||camo),Tn=skin(m.tan,wd||camo),Od=skin(m.od,wd||camo),Wd=skin(m.wood,wd||camo);
   // grip origin = 0,0 : top rear of the trigger guard
   const grip=(mat=m.poly,l=.095,w=.03)=>{ex([[.012,.004],[.006,-.03],[-.012,-l],[-.05,-l+.008],[-.046,-l+.02],[-.034,-.03],[-.038,-.008],[-.03,.004]],w,mat,g,.005);if(!lod)for(let i=0;i<6;i++)bx(-.034-i*.0024,-.034-i*.009,-.004-i*.003,-.031-i*.009,w+.0014,m.dark)};
   let sightY=.075,sightA=.0,muzzle=.5,ej=[.05,.03],foreA=.25,foreY=-.012,magP=[.1,-.05],butt=-.2;
@@ -481,6 +528,6 @@ export function buildGun(id,atts=[],camo='none',lod){
   g.traverse(o=>{if(o.isMesh)o.frustumCulled=false});
   if(lod){ // collapse to a handful of draws for third-person use
     const by=new Map();g.updateMatrixWorld(true);g.traverse(o=>{if(o.isMesh&&!o.material.transparent){const l=by.get(o.material)||[];l.push(o.geometry.clone().applyMatrix4(o.matrixWorld));by.set(o.material,l)}});const G=new THREE.Group();for(const[mt,l]of by){const p=[],n=[],u=[];for(let e of l){e=e.index?e.toNonIndexed():e;p.push(...e.attributes.position.array);n.push(...e.attributes.normal.array);u.push(...e.attributes.uv.array)}const e=new THREE.BufferGeometry();e.setAttribute('position',new THREE.Float32BufferAttribute(p,3));e.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));e.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));const k=new THREE.Mesh(e,mt);k.castShadow=true;G.add(k)}G.userData=P;return G}
-  if(id!=='spring'&&id!=='talon')try{engrave(g,id)}catch(e){console.error(e)}g.traverse(o=>{if(o.isMesh)o.frustumCulled=false});
+  if(id!=='spring'&&id!=='talon')try{engrave(g,id,full)}catch(e){console.error(e)}g.traverse(o=>{if(o.isMesh)o.frustumCulled=false});
   g.userData={...P,magG:mag,boltG:bolt};return g;
 }

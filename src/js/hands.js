@@ -22,7 +22,7 @@ function field(x,y,z,out){ // distance to the glove; out gets the nearest finger
   const cuff=Math.max(ell(x,y,z,[0,-.002,.05],[.0345,.0262,.082]),Math.abs(z-.016)-.0105);
   if(out){out.f=bf;out.fd=fd;out.palm=palm;out.hard=hard;out.cuff=cuff}return Math.min(smin(best,hard,.003),smin(best,cuff,.002))}
 function sculpt(){ // naive surface nets
-  const S=.0024,lo=[-.074,-.036,-.176],n=[Math.ceil(.128/S),Math.ceil(.062/S),Math.ceil(.226/S)],[nx,ny,nz]=n,g=new Float32Array(nx*ny*nz),id=(i,j,k)=>i+nx*(j+ny*k);
+  const S=.0024,lo=[-.0956,-.0456,-.2072],n=[Math.ceil(.1496/S),Math.ceil(.0812/S),Math.ceil(.2572/S)],[nx,ny,nz]=n,g=new Float32Array(nx*ny*nz),id=(i,j,k)=>i+nx*(j+ny*k);
   for(let k=0;k<nz;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)g[id(i,j,k)]=field(lo[0]+i*S,lo[1]+j*S,lo[2]+k*S);
   const vi=new Int32Array(nx*ny*nz).fill(-1),P=[];
   for(let k=0;k<nz-1;k++)for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){let c=0,sx=0,sy=0,sz=0,m=0;const v=[];for(let q=0;q<8;q++){const w=g[id(i+(q&1),j+(q>>1&1),k+(q>>2))];v.push(w);if(w<0)m++}if(!m||m===8)continue;

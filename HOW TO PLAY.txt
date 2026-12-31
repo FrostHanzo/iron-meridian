@@ -11,6 +11,11 @@ Created by Matthew Dornick. © 2026 Matthew Dornick. All rights reserved.
 6. T (D-pad left) sets off C4, switches to what is under the barrel and changes scope zoom.
 7. You level up as you play. Each level gives a token for a gun, perk, wildcard or streak, guns level up on their own,
    and Barracks shows it all, with your name tag and a way to reset. After prestige 10 your level never stops. To have everything open, go to Options, Picture and sound, Unlocks.
+8. Every 8 minutes of play earns a supply drop. Open it in Barracks. Every gun has ten variants to find, and you put
+   them on in Create a class. Drops also hold headgear, faces, uniforms, gloves, back gear, gestures and emotes, which
+   you put on in Your soldier. Drops are only earned by playing. There is nothing to buy.
+9. B, N and M (D-pad up) play your hand gestures in a match. After it, the winning side's top three show their emotes,
+   and the same keys switch yours. Space goes on.
 
 Playing with friends (needs internet): choose Play with friends, then Host a match, and send your friends the code.
 They choose Play with friends, type the code and press Join match. Up to 8 of you can play and bots fill the rest.
