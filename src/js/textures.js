@@ -49,6 +49,9 @@ const SCAN={
   tile:['tiles',[206,202,192],[182,176,162],.4,1.1,.25,.5,1],paving:['paving',[190,184,170],[158,148,128],.4,1.0,.28,.85,1.2],marble:['marble',[226,220,208],[186,170,146],.45,1.1,.1,.42,.6],roof:['roof_tiles',[166,92,64],[118,84,66],.55,1.35,.50,.95,1],grass:['lawn',[96,106,58],[128,120,74],.55,1.1,.30,1,1.4],
   snow:['snow',[228,233,238],[214,222,232],.35,.75,.1,.9,1.6],cobble:['cobblestone',[164,152,132],[132,122,104],.5,1.1,.36,.95,1.2],bark:['bark',[104,90,72],[84,82,66],.5,1.3,.5,1,1]};
 const SZ={dirt:.012,concrete:.004,plaster:.0025,brick:.009,stone:.02,sand:.012,asphalt:.006,metal:.018,steel:.001,wood:.006,deck:.0025,tile:.002,paving:.006,marble:.0006,roof:.05,grass:.03,snow:.03,cobble:.03,bark:.03,stucco:.0025};
+export const TEX={ani:8,max:1024};
+const half=(d,S)=>{const h=S>>1,o=new Uint8Array(h*h*4);for(let y=0,i=0;y<h;y++)for(let x=0;x<h;x++)for(let c=0;c<4;c++,i++){const p=(y*2*S+x*2)*4+c;o[i]=(d[p]+d[p+4]+d[p+S*4]+d[p+S*4+4])>>2}return o};
+const fit=(d,S)=>{while(S>TEX.max){d=half(d,S);S>>=1}return new THREE.DataTexture(d,S,S)};
 const scanned={};
 export async function loadScans(names){for(const n of names)if(SCAN[n]&&!scanned[n]&&!cache[n])try{scanned[n]=await fromScan(n)}catch(e){console.error('scan',n,e)}}
 async function fromScan(name){const[f,A,B,ak,con,cav,rg,bp]=SCAN[name],im=new Image();im.src='data:image/webp;base64,'+SCANS[f];await im.decode();const S=im.height,cv=document.createElement('canvas');cv.width=im.width;cv.height=S;const x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);const d=x.getImageData(0,0,im.width,S).data,W=im.width,N=S*S,h=S>>1;
@@ -56,7 +59,7 @@ async function fromScan(name){const[f,A,B,ak,con,cav,rg,bp]=SCAN[name],im=new Im
   // the scan holds light, height, second colour and roughness side by side
   for(let y=0,i=0;y<S;y++)for(let q=0;q<S;q++,i++){const j=i*4,L=lut[d[(y*W+q)*4]],e=d[(y*W+S+q)*4]/255,a=d[((y>>1)*W+2*S+(q>>1))*4]/255*ak,g=d[(((y>>1)+h)*W+2*S+(q>>1))*4]/255,k=L*(1-cav*(1-e)*(1-e)*1.6+cav*.25);H[i]=e;c[j]=(A[0]+(B[0]-A[0])*a)*k;c[j+1]=(A[1]+(B[1]-A[1])*a)*k;c[j+2]=(A[2]+(B[2]-A[2])*a)*k;c[j+3]=255;ro[j]=ro[j+1]=Math.min(255,(.35+.65*g)*rg*255);ro[j+3]=255}
   const b=bp*SZ[name]/(TEXSCALE[name]/S)*.5*1.6;for(let y=0,i=0;y<S;y++){const u=((y+1)&(S-1))*S,v=((y-1)&(S-1))*S;for(let q=0;q<S;q++,i++){const nx=(H[y*S+((q-1)&(S-1))]-H[y*S+((q+1)&(S-1))])*b,ny=(H[v+q]-H[u+q])*b,l=1/Math.hypot(nx,ny,1),j=i*4;nm[j]=(nx*l*.5+.5)*255;nm[j+1]=(-ny*l*.5+.5)*255;nm[j+2]=(l*.5+.5)*255;nm[j+3]=255}}
-  const T=(a,srgb)=>{const t=new THREE.DataTexture(new Uint8Array(a.buffer),S,S);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=8;t.flipY=true;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;return t};
+  const T=(a,srgb)=>{const t=fit(new Uint8Array(a.buffer),S);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=TEX.ani;t.flipY=true;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;return t};
   await new Promise(r=>setTimeout(r));return{map:T(c,true),normalMap:T(nm),roughnessMap:T(ro)}}
 // leaves, palm fronds and grass, drawn once with see-through gaps: four cells in one picture
 let leafT=null;function leafTex(){if(leafT)return leafT;const S=1024,h=S/2;let q=77;const R=()=>(q=(q*16807)%2147483647)/2147483647;
@@ -75,7 +78,7 @@ export function makeMaps(name,S=512){
   for(let y=0,i=0;y<S;y++)for(let x=0;x<S;x++,i++){const p=f(x/S,y/S),j=i*4;c[j]=p[0];c[j+1]=p[1];c[j+2]=p[2];c[j+3]=255;h[i]=p[3];ro[j]=ro[j+1]=p[4]*255;ro[j+2]=0;ro[j+3]=255}
   const b=BUMP[name]||2;
   for(let y=0,i=0;y<S;y++)for(let x=0;x<S;x++,i++){const X=(x+1)%S,Y=(y+1)%S,W=(x+S-1)%S,N=(y+S-1)%S;let nx=(h[y*S+W]-h[y*S+X])*b,ny=(h[N*S+x]-h[Y*S+x])*b;const l=1/Math.hypot(nx,ny,1),j=i*4;nm[j]=(nx*l*.5+.5)*255;nm[j+1]=(ny*l*.5+.5)*255;nm[j+2]=(l*.5+.5)*255;nm[j+3]=255}
-  const T=(d,srgb)=>{const t=new THREE.DataTexture(new Uint8Array(d.buffer),S,S);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=8;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;return t};
+  const T=(d,srgb)=>{const t=fit(new Uint8Array(d.buffer),S);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=TEX.ani;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;return t};
   return{map:T(c,true),normalMap:T(nm),roughnessMap:T(ro)};
 }
 // baked sky visibility (aAO) and baked lamp light (aL) per vertex
@@ -102,3 +105,6 @@ export function getMat(name){
   m.name=name;return cache[name]=m;
 }
 export function canvasTex(w,h,draw,srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
+
+// change how sharply textures are read at a slant, on everything already made
+export function setAni(n){if(TEX.ani===n)return;TEX.ani=n;const T=new Set();for(const k in cache){const m=cache[k];for(const q of['map','normalMap','roughnessMap'])if(m[q])T.add(m[q])}for(const t of T){t.anisotropy=n;t.needsUpdate=true}}

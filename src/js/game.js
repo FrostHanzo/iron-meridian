@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {World,FH} from './world.js';import {MAPS} from './maps.js';import {getMat,loadScans,SUNU} from './textures.js';import {loadGunSkin} from './guns.js';
+import {World,FH} from './world.js';import {MAPS} from './maps.js';import {getMat,loadScans,SUNU,TEX,setAni} from './textures.js';import * as GX from './gfx.js';import {loadGunSkin} from './guns.js';
 import {GUNS,PRIM,SEC,ATTS,PERKS,CAMOS,buildStats,IN,STREAKS as SK,canAtt,baseOf,varsOf,legal,HANDLE,FIRST,buildGun} from './guns.js';
 import {SoldierView,loadSoldier,calibrate,lodGun} from './soldier.js';import {ViewModel} from './view.js';import {gear,GT,CALL} from './gear.js';
 import {makeSky,backdrop,signMesh,FX} from './env.js';import {initAudio,play,listener,setVolume} from './audio.js';
@@ -518,10 +518,11 @@ function objTick(dt){for(let i=objs.length-1;i>=0;i--){const o=objs[i];o.t+=dt;i
     else{if(!o.b||!o.b.alive){let b=null,bd=1e9;for(const e of actors)if(e.alive&&o.a.enemy(e)&&!e.perks.blind&&!(o.tag==='swarm'&&objs.some(x=>x!==o&&x.b===e)&&actors.filter(x=>x.alive&&o.a.enemy(x)).length>1)){const open=!W.ray(e.pos.x,e.pos.y+1.9,e.pos.z,0,1,0,30);const d=e.pos.distanceTo(o.p)+(open?0:60);if(d<bd){bd=d;b=e}}o.b=b}const tg=o.t<2.2||!o.b?o.a.pos.clone().add(V(Math.sin(o.t*2)*4,12,Math.cos(o.t*2)*4)):o.b.pos.clone().add(V(0,1,0));const d=tg.sub(o.p),l=d.length();o.v.lerp(d.divideScalar(l||1).multiplyScalar(o.t<2.2?8:23),1-Math.exp(-dt*4.5));const h=W.ray(o.p.x,o.p.y,o.p.z,...o.v.clone().normalize().toArray(),o.v.length()*dt+.3);o.p.addScaledVector(o.v,dt);o.m.position.copy(o.p);o.m.lookAt(o.p.clone().sub(o.v));if(o.t>2.2)fx.add(o.p.x,o.p.y,o.p.z,0,0,0,.1,.5,.5,.6,.6,.6,.3);if((h&&o.t>2.2)||(o.t>2.2&&l<1.2)||o.t>12){explode(o.p,o.a,'frag',true,o.tag);scene.remove(o.m);objs.splice(i,1)}}}}
 
 // ================= camera & killcam =================
-const baseFov=()=>{const f=clamp(cfg.fov,65,100);return f};
+TEX.max=cfg.tex;TEX.ani=cfg.ani;World.grass=cfg.plants;
+const baseFov=()=>{const f=clamp(cfg.fov,65,120);return f};
 const vert=f=>2*Math.atan(Math.tan(f*D/2)*9/16)/D; // the FOV setting is horizontal at 16:9
 // zoom by how much bigger things look, not by degrees, so a scope closes in at an even pace instead of lurching at the end
-function camFov(g=me&&me.w.g,ads=me?me.ads:0){const f=baseFov();if(!g||!ads)return f;const t=Math.atan(Math.tan(f*D/2)*Math.tan(g.fov*D/2)/Math.tan(65*D/2))*2/D;const e=ads*ads*(3-2*ads),a=Math.log(Math.tan(f*D/2)),b=Math.log(Math.tan(t*D/2));return 2*Math.atan(Math.exp(a+(b-a)*e))/D}
+function camFov(g=me&&me.w.g,ads=me?me.ads:0){const f=baseFov();if(!g||!ads)return f;const t=cfg.afov==='ind'?Math.min(f,g.fov):Math.atan(Math.tan(f*D/2)*Math.tan(g.fov*D/2)/Math.tan(65*D/2))*2/D;const e=ads*ads*(3-2*ads),a=Math.log(Math.tan(f*D/2)),b=Math.log(Math.tan(t*D/2));return 2*Math.atan(Math.exp(a+(b-a)*e))/D}
 function lightAt(p,o={}){const l=[0,0,0];o.a=W.sky(p.x,p.y,p.z,0,1,0,8)*th.env;W.lampAt(p.x,p.y,p.z,null,0,0,l);o.r=l[0];o.g=l[1];o.b=l[2];const s=th._d;o.sun=W.ray(p.x,p.y,p.z,s.x,s.y,s.z,80)?0:th.si;o.sunC=sun.color;return o}
 const lerpL=(a,b,k)=>{for(const q of['a','r','g','b','sun'])a[q]=a[q]===undefined?b[q]:a[q]+(b[q]-a[q])*k;a.sunC=b.sunC;return a};
 let vl={},vlT=0,vlN=null;
@@ -531,13 +532,13 @@ function camera(dt){const a=me;hud.dip*=Math.exp(-dt*8);hud.shake*=Math.exp(-dt*
   if(!a.alive&&out(a)&&time-a.deathT>(a.kcAt<1e8?6:2.5)){let t=a.watch;if(!t||!t.alive)t=a.watch=actors.filter(q=>q.alive).sort((p,q)=>q.k-p.k)[0];if(t){const e=t.eyePos(V()),d=V(Math.sin(t.yaw),.28,Math.cos(t.yaw)).normalize(),h=W.ray(e.x,e.y,e.z,d.x,d.y,d.z,3),w=e.clone().addScaledVector(d,h?Math.max(.2,h.t-.2):2.8);if(cam.position.distanceTo(w)>8)cam.position.copy(w);else cam.position.lerp(w,1-Math.exp(-dt*9));cam.lookAt(e.x,e.y+.1,e.z);cam.fov=vert(baseFov());cam.updateProjectionMatrix();return}}
   if(!a.alive){ // third-person look at the body
     const t=time-a.deathT,p=a.deathP;const back=V(Math.sin(a.yaw),.0,Math.cos(a.yaw));const want=V(p.x,p.y+.5+Math.min(1,t)*.5,p.z).addScaledVector(back,Math.min(2.6,t*4));const d=want.clone().sub(p),l=d.length()||1;const h=W.ray(p.x,p.y,p.z,d.x/l,d.y/l,d.z/l,l+.25);cam.position.copy(p).addScaledVector(d.divideScalar(l),h?Math.max(.05,h.t-.25):l);const hp=a.view&&a.view.rag?a.view.rag.P[0].p:a.pos;cam.lookAt(hp.x,hp.y+.1,hp.z);cam.fov=vert(baseFov());cam.updateProjectionMatrix();if(time>a.kcAt&&hist.length>40)startKc(a.killer.id,a.id,a.deathT,false);return}
-  const sp=Math.hypot(a.vel.x,a.vel.z),m=a.grounded?Math.min(1,sp/4.8)*(1-a.ads*.8):0,b=vm.bob;const sh=hud.shake;
+  const sp=Math.hypot(a.vel.x,a.vel.z),K=cfg.cammo/100,m=a.grounded?Math.min(1,sp/4.8)*(1-a.ads*.8)*K:0,b=vm.bob;const sh=hud.shake*K;
   {const l=a.lean||0;slK+=((a.slide?1:0)-slK)*(1-Math.exp(-dt*10));cam.position.set(a.pos.x+Math.cos(a.yaw)*l,a.pos.y+a.eye-a.stepOff-hud.dip-Math.abs(Math.cos(b))*.022*m*(a.sprinting?1.5:1),a.pos.z-Math.sin(a.yaw)*l)}
   const e=new THREE.Euler(a.pitch+a.kp*D+(R()-.5)*.012*sh+(a.dive?-.0:0)-hud.dip*.25,a.yaw+a.ky*D+(R()-.5)*.012*sh,Math.sin(b)*.0035*m*(a.sprinting?2:1)-(a.lean||0)*.17+slK*.055+(a.mantle?Math.sin(a.mantle.t*Math.PI)*.05:0)+(R()-.5)*.01*sh,'YXZ');cam.quaternion.setFromEuler(e);
   cam.fov=vert(camFov());cam.updateProjectionMatrix();
   vlT-=dt;if(vlT<=0){vlT=.08;vlN=lightAt(cam.position)}lerpL(vl,vlN,1-Math.exp(-dt*9));
   vm.update(dt,{gest:a.gest,slide:slK,ads:a.ads,sprint:a.sprinting,speed:a.grounded&&!a.slide?sp:0,side:clamp((a.vel.x*Math.cos(a.yaw)-a.vel.z*Math.sin(a.yaw))/4.6,-1,1),air:!a.grounded,raise:a.drop>0?1-a.drop:a.raise,first:a.drop>0||!a.first||a.raise>=1?null:a.raise,reload:a.rel?a.relT/a.rel:null,empty:a.relE,shells:a.relN||0,dry:a.w.ammo===0,bolt:a.w.g.bolt?a.bolt:null,melee:a.melee,call:a.call,nade:a.nadeKind?{k:a.nadeKind,t:a.nadeT}:null,alt:a.alt,mantle:a.mantle?Math.sin(Math.min(1,a.mantle.t)*Math.PI):a.dive?.4:0,dx:lookPrev[0],dy:lookPrev[1],crouch:a.stance===1,firing:time-a.lastFire<.1},cam.quaternion,vl,th._d);
-  vm.cam.fov=54+(cfg.fov-80)*.25-8*a.ads;hud.scope(a.w.g.scope?clamp((a.ads-.86)/.08,0,1):0);
+  vm.cam.fov=54+(cfg.fov-80)*.25+cfg.wfov*(1-a.ads)-8*a.ads;hud.scope(a.w.g.scope?clamp((a.ads-.86)/.08,0,1):0);
 }
 let hovT=0,hovV=0;function underCross(dt){hovT-=dt;if(hovT>0)return;hovT=.05;hovV=0;if(!me.alive||kc||ST.remote)return;const e=me.eyePos(V()),d=me.dir(V()),h=W.ray(e.x,e.y,e.z,d.x,d.y,d.z,70);let b=h?h.t:70;for(const q of actors)if(q!==me&&q.alive){const r=hitActor(q,e,d,b);if(r&&!(smokes.length&&smoky(e,q.pos))){b=r.t;hovV=q.enemy(me)?(q.perks.cold?0:2):1}}}
 const GK=Object.keys(WEAR.gest);
@@ -705,7 +706,7 @@ async function loadMap(id,prog){if(loadedId===id)return;const def=MAPS.find(m=>m
 const tick=()=>new Promise(r=>setTimeout(r));
 function clearMatch(){hud.circ(null);hud.nuke(null);smokes=[];if(G&&G.cf)for(const f of G.cf)scene.remove(f.m);if(me)endCall(me);for(const a of actors)if(a.view)a.view.dispose();actors=[];me=null;for(const n of nades)scene.remove(n.m);nades.length=0;for(const o of objs)if(o.m)scene.remove(o.m);objs=[];for(const t of tagsL)scene.remove(t.m);tagsL=[];for(const d of drops)scene.remove(d.m);drops=[];if(ST)ST.remote=null;hud.remote(null);hud.use(null);if(G&&G.flags)for(const f of G.flags)scene.remove(f.m);hist=[];kc=null;if(zoneM){scene.remove(zoneM);zoneM=null}if(fx)fx.clear();G=null}
 async function warm(){ui.classThumbs(ren,vm);hud.sils(ren,vm,[...actors.flatMap(a=>a.ws.map(w=>w.id)),...pool.flatMap(q=>q.map(w=>w.id)),...profile.cls.flatMap(c=>[c.p,c.s].filter(Boolean).map(w=>w.id))]);const c=myClass(),keep=me.w,n=(id,at=[],cm='none')=>{vm.setGun(id,at,cm);for(const m of[vm.knife,vm.nade,vm.mfg])m.visible=true;vm.showTab();for(const k of Object.keys(GT))vm.hold(k);for(const k in vm.gear)vm.gear[k].visible=true;vm.arms.g.visible=vm.rig.visible=true;shoot()};
-  const shoot=()=>{const v=ren.getSize(new THREE.Vector2());cam.position.set(me.pos.x,me.pos.y+1.6,me.pos.z);cam.updateMatrixWorld(true);ren.shadowMap.needsUpdate=true;const q=post&&post.ok&&cfg.q!=='low';if(q)post.begin(cfg.q==='high'&&pr>.95?4:pr<.75?0:2);ren.autoClear=true;ren.render(scene,cam);ren.autoClear=false;if(q){post.aoOn=pr>=.75;post.shade(cam)}ren.clearDepth();ren.render(vm.scene,vm.cam);if(q){post.shade(vm.cam,.02,3);ren.autoClear=true;post.end({grade:th.grade});ren.autoClear=false}};
+  const shoot=()=>{const v=ren.getSize(new THREE.Vector2());cam.position.set(me.pos.x,me.pos.y+1.6,me.pos.z);cam.updateMatrixWorld(true);ren.shadowMap.needsUpdate=true;const q=post&&post.ok;if(q)post.begin(smp());ren.autoClear=true;ren.render(scene,cam);ren.autoClear=false;if(q){post.aoOn=cfg.ao>0;post.shade(cam)}ren.clearDepth();ren.render(vm.scene,vm.cam);if(q){post.shade(vm.cam,.02,3);ren.autoClear=true;post.end({grade:th.grade});ren.autoClear=false}};
   const cull=[];scene.traverse(m=>{if(m.isMesh&&m.frustumCulled){cull.push(m);m.frustumCulled=false}});for(const a of actors)a.view&&a.view.show(true);
   const L=[c.p,c.s,{id:'reaper'},{id:'thumper'},...profile.cls.map(q=>q.p)].filter(Boolean);let i=0;for(const l of L){n(l.id,l.atts||[],l.camo||'none');if(++i%2===0)await tick()}
   for(const m of cull)m.frustumCulled=true;vm.setGun(keep.id,keep.atts,keep.camo);for(const a of actors)if(a.isMe&&a.view)a.view.show(false);ren.getContext().finish();await tick()}
@@ -722,31 +723,40 @@ export const rematch=()=>{if(!NET.cl)startMatch(G.opts)};
 
 // ================= frame loop =================
 let last=0,acc=0,ft=16,pr=1,slowN=0,fastN=0,held=0;
-export function applyQuality(){const q=cfg.q;const mx=q==='high'?1.5:q==='medium'?1.15:.85;pr=Math.min(devicePixelRatio||1,mx);ren.setPixelRatio(pr);const s=q==='high'?4096:q==='medium'?2048:1536;if(sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}size()}
+const full=()=>{const p=(devicePixelRatio||1)*cfg.res/100;return Math.min(p,7680/Math.max(1,innerWidth))},smp=()=>Math.min(cfg.aa==='fxaa'?0:+cfg.aa,ren.capabilities.maxSamples||4);
+// puts the graphics options to work; called at the start and every time one changes
+export function applyQuality(){pr=full();slowN=fastN=0;held=0;wait=20000;ren.setPixelRatio(pr);const s=Math.min(cfg.shq,ren.capabilities.maxTextureSize);if(sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
+  const ty=cfg.shf==='low'?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;if(ren.shadowMap.type!==ty){ren.shadowMap.type=ty;for(const S of[scene,vm&&vm.scene])S&&S.traverse(o=>{if(o.material)for(const m of[].concat(o.material))m.needsUpdate=true})}
+  setAni(Math.min(cfg.ani,ren.capabilities.getMaxAnisotropy()));World.grass=cfg.plants;if(fx){fx.few=cfg.parts;fx.marks(cfg.marks)}if(post&&cfg.ao)post.ns=cfg.ao;GX.screen();size()}
+let wait=20000;
 function size(){const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();vm.cam.aspect=w/h;vm.cam.updateProjectionMatrix();hud.resize&&hud.resize()}
 let menuT=0,fc=0;const sV=V(),sunAt=()=>{if(th.snow||th.night)return null;sV.copy(cam.position).addScaledVector(th._d,500).project(cam);const e=cam.matrixWorld.elements,f=-(e[8]*th._d.x+e[9]*th._d.y+e[10]*th._d.z);if(f<.15)return null;const x=sV.x*.5+.5,y=sV.y*.5+.5,o=Math.max(0,-x,x-1,-y,y-1);sV.set(x,y,clamp(1-o/.7,0,1)*clamp((f-.15)*3,0,1));return sV};const NUKE={sat:.62,con:.5,lo:[1.15,.80,.55],hi:[1.35,1.02,.66],ex:1.25};const THERM={sat:0,con:.55,lo:[.6,.75,1],hi:[.9,.96,1.02],ex:.62};
 export function frame(now,force){const dt0=force??Math.min(.1,(now-last)/1000);last=now;const dt=Math.min(.05,dt0);
   poll(pause,(G&&inp.active)?null:ui.pad,dt0);if(!inp.active)ui.tick(dt0);
-  if(!force){ft=ft*.95+dt0*1000*.05;const full=Math.min(devicePixelRatio||1,cfg.q==='high'?1.5:cfg.q==='medium'?1.15:.85);if(!document.hasFocus()){slowN=fastN=0}/* a window in the background is slowed on purpose */else if(ft>24&&pr>.6){if(++slowN>90){slowN=0;pr*=.88;held=now+20000;ren.setPixelRatio(pr);size()}}else{slowN=0;if(ft<11.5&&pr<full-.01&&now>held){if(++fastN>240){fastN=0;pr=Math.min(full,pr*1.12);ren.setPixelRatio(pr);size()}}else fastN=0}}
+  if(!force){ft=ft*.95+dt0*1000*.05;GX.count(dt0,ren.domElement.width,ren.domElement.height);
+    // dynamic resolution: fall when it is too slow, climb back when there is room, and wait longer each time a climb fails
+    const F=full(),L=G?cfg.lim:cfg.mlim,want=Math.min(cfg.dyn,L?L*.9:999),slow=1150/want;if(!cfg.dyn||GX.B){if(pr!==F){pr=F;ren.setPixelRatio(pr);size()}}
+    else if(!document.hasFocus()){slowN=fastN=0}/* a window in the background is slowed on purpose */else if(ft>slow&&pr>F*.5){if(++slowN>90){slowN=0;if(held&&now<held+15000)wait=Math.min(160000,wait*2);pr*=.88;held=now+wait;ren.setPixelRatio(pr);size()}}else{slowN=0;if(ft<slow*.86&&pr<F-.01&&now>held){if(++fastN>120){fastN=0;pr=Math.min(F,pr*1.12);held=now+4000;ren.setPixelRatio(pr);size()}}else fastN=0}}
   if(!W){return}
   const paused=false; // the menu never stops a match, the same as in the games this follows
   if(G&&me&&!paused){const n=Math.ceil(dt/.0125);for(let i=0;i<n;i++)if(G&&me)step(dt/n);if(!G||!me)return;PG.tick(me.sc,dt);if(NET.live){netTick(dt);if(document.hidden)return}camera(dt);cam.updateMatrixWorld();underCross(dt);views(dt);if(G.cf)ctfFx();fx.update(dt,W);hud.update(dt,{G,me,actors,W,cam,kc,time,STREAKS,inZone,tagsL,nades});const e=new THREE.Euler().setFromQuaternion(cam.quaternion,'YXZ');listener(cam.position.x,cam.position.y,cam.position.z,e.y);flashL.t-=dt;if(flashL.t<0)flashL.intensity=0}
+  else if(!G&&GX.B){GX.benchCam(dt0,dt0,cam,W);cam.fov=vert(baseFov());cam.updateProjectionMatrix();fx.update(dt,W)}
   else if(!G){menuT+=dt;const b=W.def,r=(W.x1-W.x0)*.47,a=menuT*.045+.9;cam.position.set(Math.cos(a)*r,12+Math.sin(menuT*.11)*2,Math.sin(a)*r*.8);cam.lookAt(0,1.8,0);cam.fov=48;cam.updateProjectionMatrix();fx.update(dt,W)}
   if(sky)sky.position.copy(cam.position);const sea=W.extra&&W.extra.children[0].userData.sea;if(sea){sea.offset.x+=dt*.006;sea.offset.y+=dt*.004}
-  if(G&&!paused&&!th.snow&&cfg.q!=='low'&&R()<dt*14){const c=cam.position,a=R()*6.28,d=1.5+R()*7;fx.add(c.x+Math.sin(a)*d,c.y-1+R()*2.4,c.z+Math.cos(a)*d,(R()-.5)*.12,(R()-.4)*.06,(R()-.5)*.12,.012,.016,3.5,1,.95,.84,th.night?.18:.34,0,0,.1)}
+  if(G&&!paused&&!th.snow&&R()<dt*14*(cfg.parts<1?.3:1)){const c=cam.position,a=R()*6.28,d=1.5+R()*7;fx.add(c.x+Math.sin(a)*d,c.y-1+R()*2.4,c.z+Math.cos(a)*d,(R()-.5)*.12,(R()-.4)*.06,(R()-.5)*.12,.012,.016,3.5,1,.95,.84,th.night?.18:.34,0,0,.1)}
   if(th.snow&&!paused)for(let i=0;i<4;i++){const c=cam.position;fx.add(c.x+(R()-.5)*24,c.y+3+R()*3,c.z+(R()-.5)*24,2.5+R(),-2-R(),1,.035,.035,1.9,1,1,1,.8,0,0,0)}
-  fc++;ren.shadowMap.needsUpdate=cfg.q!=='low'||fc%2===0;ren.shadowMap.autoUpdate=false;
-  let fin=false;ren.autoClear=true;if(!G&&ui.dark){if(ui.busy())ui.thumb(ren,vm);ren.setClearColor(0x070809,1);ren.clear()}
-  else{fin=post&&post.ok&&cfg.q!=='low'&&!state.noPost;if(fin){post.aoOn=pr>=.75;post.begin(pr<.75?0:cfg.q==='high'&&pr>.95?4:2)}ren.render(scene,cam);if(fin)post.shade(cam)}
+  fc++;ren.shadowMap.needsUpdate=cfg.shq>1024||fc%2===0;ren.shadowMap.autoUpdate=false;
+  let fin=false;ren.autoClear=true;if(!G&&ui.dark&&!GX.B){if(ui.busy())ui.thumb(ren,vm);ren.setClearColor(0x070809,1);ren.clear()}
+  else{fin=post&&post.ok&&!state.noPost;const low=pr<full()*.7;if(fin){post.aoOn=cfg.ao>0&&!low;post.begin(low?0:smp())}ren.render(scene,cam);if(fin){post.shade(cam);if(cfg.mb>0&&G&&me&&me.alive&&!kc&&!G.circ&&!(ST.remote&&ST.remote.cam))post.smear(cam,cfg.mb/100*clamp(.0167/Math.max(dt0,.001),.3,2));else if(post.vp)post.vp.n=0}}
   const showVm=!(G&&G.circ)&&!(ST&&ST.remote&&ST.remote.cam)&&G&&me&&(me.alive&&!kc||kc)&&!paused||G&&paused&&me&&me.alive;
   if(showVm&&vm.gun){vm.cam.updateProjectionMatrix();ren.autoClear=false;ren.clearDepth();ren.render(vm.scene,vm.cam);if(fin)post.shade(vm.cam,.02,3)}
   if(fin){ren.autoClear=true;const v=me&&G;hurtF+=((v&&me.alive&&!kc?clamp(1-me.hp/70,0,1)*.55:0)-hurtF)*Math.min(1,dt*6);post.end({sun:sunAt(),sunC:sun.color,ads:v&&!kc&&me.alive&&!me.w.g.scope?me.ads:0,hurt:hurtF,grade:G&&G.nuke&&G.nuke.boom?NUKE:v&&thermal()?THERM:th.grade});ren.autoClear=false}
-  if(ui.previewRect&&!G)ui.preview(ren,vm,dt,th)}
-const loop=t=>{if(!running)return;requestAnimationFrame(loop);try{frame(t)}catch(e){console.error(e);window.__err=e.stack}};
+  if(ui.previewRect&&!G&&!GX.B)ui.preview(ren,vm,dt,th)}
+const loop=t=>{if(!running)return;requestAnimationFrame(loop);if(GX.early(t,!!G))return;try{frame(t)}catch(e){console.error(e);window.__err=e.stack}};
 export async function boot(){
   ren=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.outputColorSpace=THREE.SRGBColorSpace;
   scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(50,1,.05,1800);scene.add(cam);sun=new THREE.DirectionalLight(0xffffff,3);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;scene.add(sun,sun.target);flashL=new THREE.PointLight(0xffb870,0,11,1.7);flashL.t=0;scene.add(flashL);pmrem=new THREE.PMREMGenerator(ren);
-  ui.progress(.02,'Loading');await loadGunSkin();await loadSoldier();calibrate();fx=new FX(scene);vm=new ViewModel();try{post=new Post(ren)}catch(e){post=null}
+  ui.progress(.02,'Loading');await loadGunSkin();await loadSoldier();calibrate();fx=new FX(scene);vm=new ViewModel();try{post=new Post(ren);post.set=cfg;post.cbm=GX.cbMat}catch(e){post=null}
   ST=Streaks({get scene(){return scene},get W(){return W},get actors(){return actors},get me(){return me},get G(){return G},get time(){return time},get objs(){return objs},get STREAKS(){return STREAKS},fx,hud,play,hurt,explode,trace,flash,addScore,useKey,sent:(p,q,s)=>{if(NET.live)fast(JSON.stringify({t:'tr',p:A3(p),q:A3(q),s}))},gate:(q,d,a)=>{if(!NET.live)return false;if(!own(a))return true;if(q.net){emit({t:'sh',n:q.net,d:+d.toFixed(1),a:a.id});return true}return false},fov:(c,f)=>{c.fov=vert(f);c.updateProjectionMatrix()}});ST.kinds=new Set(['rc','care','guard','storm','strike','dragon','agr','heli','escort','emp','hog','lode','vtol','dogs']);applyQuality();addEventListener('resize',size);setup($('c'),pause);
   const first=load('im_last',{map:'relay'}).map;await loadMap(MAPS.some(m=>m.id===first)?first:'relay',p=>ui.progress(p));ui.menu();if(!window.__manual){running=true;requestAnimationFrame(loop)}}
 Object.assign(state,{gesture,startNuke,wrapUp,circEnd,NET,puppet,nades,draw,dropGun,trickName,noteTrick,botStreak,paused:false,step,spawn,hurt,kill,fire,swap,explode,physics,MV,useStreak,callIn,endCall,noise,startMatch,loadMap,addScore,trace,setMe:f=>f(me),depthOf,assist,time:()=>time,kcOn:()=>!!kc,startKc});
