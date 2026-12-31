@@ -3,15 +3,15 @@ import * as THREE from 'three';
 import {canvasTex} from './textures.js';
 export function makeSky(th){
   const d=new THREE.Vector3(...th.dir).normalize();
-  const m=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{a:{value:new THREE.Color(th.sky[0])},b:{value:new THREE.Color(th.sky[1])},s:{value:d},c:{value:new THREE.Color(th.sun)},n:{value:th.night?1:0},w:{value:th.snow?1:0},gain:{value:1}},
+  const m=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{a:{value:(()=>{const c=new THREE.Color(th.sky[0]),h=c.getHSL({});return th.night||th.snow?c:c.setHSL(h.h,Math.min(1,h.s*1.5),h.l*.86)})()},b:{value:new THREE.Color(th.sky[1])},s:{value:d},c:{value:new THREE.Color(th.sun)},n:{value:th.night?1:0},w:{value:th.snow?1:0},gain:{value:1}},
     vertexShader:'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.99999;}',
     fragmentShader:`varying vec3 v;uniform vec3 a,b,s,c;uniform float n,w,gain;
     float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
     float N(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
     float F(vec2 p){float r=0.,k=.5;for(int i=0;i<6;i++){r+=N(p)*k;p=p*2.03+vec2(7.1,3.7);k*=.52;}return r;}
-    void main(){vec3 d=normalize(v);float y=max(d.y,0.);vec3 col=mix(b,a,pow(clamp(y*1.35,0.,1.),.55));float m=max(dot(d,s),0.);
-      col+=c*(pow(m,900.)*14.*(1.-n)*(1.-w)+pow(m,30.)*.22+pow(m,5.)*.1)*(1.-n*.7);
-      if(d.y>.02){vec2 p=d.xz/(d.y+.18)*1.15;float q=F(p+3.);float cov=smoothstep(mix(.52,.3,w),mix(.82,.7,w),q);float lit=F(p+3.+s.xz*.16);vec3 cc=mix(vec3(1.05),vec3(.62,.67,.74),smoothstep(.4,.85,lit))*mix(c,vec3(1.),.45);cc=mix(cc,b*1.5,n);col=mix(col,cc,cov*smoothstep(.02,.22,d.y)*mix(.8,.45,n));
+    void main(){vec3 d=normalize(v);float y=max(d.y,0.);vec3 col=mix(b,a,pow(clamp(y*1.7,0.,1.),.5));float m=max(dot(d,s),0.);
+      col+=c*(pow(m,900.)*14.*(1.-n)*(1.-w)+pow(m,60.)*.7+pow(m,14.)*.24+pow(m,4.)*.12)*(1.-n*.7);
+      if(d.y>.02){vec2 p=d.xz/(d.y+.18)*1.15;float q=F(p+3.);float cov=smoothstep(mix(.53,.3,w),mix(.70,.7,w),q);float lit=F(p+3.+s.xz*.16);vec3 cc=mix(vec3(1.32),vec3(.66,.71,.79),smoothstep(.42,.80,lit))*mix(c,vec3(1.),.45);cc=mix(cc,b*1.5,n);col=mix(col,cc,cov*smoothstep(.02,.22,d.y)*mix(.92,.45,n));
         if(n>.5){vec2 g=floor(d.xz/(d.y+.3)*170.);float r=h(g);col+=step(.9975,r)*vec3(.7,.8,1.)*(1.-cov)*.8;}}
       if(d.y<0.)col=mix(col,b*.62,smoothstep(0.,-.25,d.y));gl_FragColor=vec4(col*gain,1.);
       #include <tonemapping_fragment>
@@ -54,6 +54,7 @@ export class FX{
     this.sh=new THREE.InstancedMesh(new THREE.CylinderGeometry(.0045,.005,.036,8),new THREE.MeshStandardMaterial({color:0xc4933f,metalness:.9,roughness:.32}),40);this.sh.frustumCulled=false;this.sl=Array.from({length:40},()=>({p:new THREE.Vector3(0,-50,0),v:new THREE.Vector3(),r:new THREE.Euler(),w:0,t:9}));this.si=0;scene.add(this.sh);this.o=new THREE.Object3D()}
   add(x,y,z,vx,vy,vz,s0,s1,life,r,g,b,a,fire=0,grav=0,drag=1.5){if(this.l.length>=this.n)this.l.shift();this.l.push({x,y,z,vx,vy,vz,s0,s1,life,t:0,r,g,b,a,fire,grav,drag,rot:Math.random()*6.28,w:(Math.random()-.5)*1.5})}
   hit(p,n,mat){const R=Math.random,c={sand:[.72,.6,.42],snow:[.95,.97,1],grass:[.35,.3,.2],wood:[.5,.38,.25],metal:[.5,.5,.5],steel:[.4,.42,.44],plaster:[.85,.8,.72],brick:[.6,.36,.28]}[mat]||[.62,.6,.56];for(let i=0;i<4;i++)this.add(p.x,p.y,p.z,n.x*(.8+R()*1.4)+(R()-.5)*.7,n.y*(1+R())+R()*.7,n.z*(.8+R()*1.4)+(R()-.5)*.7,.05,.36+R()*.3,.45+R()*.4,...c.map(v=>v*.8),.5,0,1);
+    this.add(p.x+n.x*.05,p.y+n.y*.05,p.z+n.z*.05,n.x*.5,n.y*.5+.25,n.z*.5,.10,.75,.9,...c.map(v=>v*.9),.30,0,-.1,2.2);if(mat!=='metal'&&mat!=='steel')for(let i=0;i<5;i++)this.add(p.x,p.y,p.z,n.x*(1.5+R()*2.5)+(R()-.5)*2.4,n.y*2+1+R()*2.4,n.z*(1.5+R()*2.5)+(R()-.5)*2.4,.035,.03,.5+R()*.35,...c.map(v=>v*.55),1,0,9.8,.3);
     const sp=mat==='metal'||mat==='steel'||mat==='rail'?7:2;for(let i=0;i<sp;i++)this.add(p.x,p.y,p.z,n.x*3+(R()-.5)*4,n.y*3+R()*3,n.z*3+(R()-.5)*4,.022,.006,.16+R()*.22,5,2.8,1,1,1,9,.5)}
   decal(p,n){const o=this.o;o.position.copy(p).addScaledVector(n,.004+(this.di%8)*.0004);o.lookAt(p.x+n.x*2,p.y+n.y*2,p.z+n.z*2);o.rotateZ(Math.random()*6.28);o.scale.setScalar(.75+Math.random()*.4);o.updateMatrix();this.dec.setMatrixAt(this.di,o.matrix);this.di=(this.di+1)%this.dn;this.dec.count=Math.min(this.dn,this.dec.count+1);this.dec.instanceMatrix.needsUpdate=true}
   flesh(p,d){const R=Math.random;for(let i=0;i<5;i++)this.add(p.x,p.y,p.z,d.x*(1+R()*1.6)+(R()-.5)*.8,.3+R()*.5,d.z*(1+R()*1.6)+(R()-.5)*.8,.05,.24+R()*.16,.28+R()*.18,.26,.02,.015,.6,0,1.5)}

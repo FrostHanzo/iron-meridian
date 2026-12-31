@@ -4,7 +4,7 @@ if(!cfg.v2){cfg.v2=1;cfg.pad=4}cfg.pad=Math.max(1,Math.min(14,Math.round(cfg.pad
 export function load(k,d={}){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
 export function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 export const inp={dx:0,dy:0,mx:0,mz:0,lx:0,ly:0,keys:{},hit:{},pad:false,locked:false,active:false,fire:false,ads:false,lockFail:false};
-const MAP={KeyW:'f',KeyS:'b',KeyA:'l',KeyD:'r',ArrowUp:'f',ArrowDown:'b',ArrowLeft:'l',ArrowRight:'r',ShiftLeft:'sprint',ShiftRight:'sprint',Space:'jump',KeyC:'crouch',KeyX:'prone',KeyZ:'prone',KeyR:'reload',KeyF:'melee',KeyV:'melee',KeyQ:'swap',Digit1:'w1',Digit2:'w2',KeyG:'leth',KeyE:'tac',Digit3:'s1',Digit4:'s2',Digit5:'s3',Digit6:'s4',Tab:'score',Escape:'pause',KeyP:'pause',Enter:'use'};
+const MAP={KeyW:'f',KeyS:'b',KeyA:'l',KeyD:'r',ArrowUp:'f',ArrowDown:'b',ArrowLeft:'l',ArrowRight:'r',ShiftLeft:'sprint',ShiftRight:'sprint',Space:'jump',KeyC:'crouch',KeyX:'prone',KeyZ:'prone',KeyR:'reload',KeyT:'alt',KeyF:'melee',KeyV:'melee',KeyQ:'swap',Digit1:'w1',Digit2:'w2',KeyG:'leth',KeyE:'tac',Digit3:'s1',Digit4:'s2',Digit5:'s3',Digit6:'s4',Tab:'score',Escape:'pause',KeyP:'pause',Enter:'use'};
 const K=inp.keys,H=inp.hit;const press=k=>{if(!K[k])H[k]=true;K[k]=true},rel=k=>{K[k]=false};
 let cv;const drag={on:false};
 export function setup(canvas,onPause){cv=canvas;
@@ -38,7 +38,7 @@ export const isPS=()=>cfg.glyph==='ps'||cfg.glyph==='auto'&&!!padNow&&/054c|dual
 const GX={0:'A',1:'B',2:'X',3:'Y',4:'LB',5:'RB',6:'LT',7:'RT',8:'View',9:'Menu',10:'Left stick',11:'Right stick'},GP={0:'✕',1:'○',2:'□',3:'△',4:'L1',5:'R1',6:'L2',7:'R2',8:'Create',9:'Options',10:'L3',11:'R3'};
 export const btnName=b=>(isPS()?GP:GX)[b]||'?';
 export const glyph=action=>{const m=padMap();const k=Object.keys(m).find(k=>m[k]===action);return k===undefined?'unbound':btnName(+k)};
-const FIX={8:'score',9:'pause',12:'sUp',13:'sDown',15:'sUse'};const was={},owner={};
+const FIX={8:'score',9:'pause',12:'sUp',13:'sDown',14:'alt',15:'sUse'};const was={},owner={};
 const dz=(x,y)=>{const D=cfg.dz,l=Math.hypot(x,y);if(l<D)return[0,0,0];const k=Math.min(1,(l-D)/(.96-D));return[x/l*k,y/l*k,k]};
 export let padNow=null;let capture=null,rep={k:null,t:0};export const captureBtn=f=>{capture=f};
 export const stickDbg={l:[0,0],r:[0,0]};

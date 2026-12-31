@@ -19,6 +19,7 @@ export function initAudio(v){if(C)return C.resume();try{C=new(window.AudioContex
   bufs.land=[make(.25,(d,n,sr)=>{let l=0;for(let i=0;i<n;i++){const t=i/sr;l+=.06*((Math.random()*2-1)-l);d[i]=l*Math.exp(-t*24)*3+Math.sin(6.283*70*t)*Math.exp(-t*30)*.6}})];
   bufs.cloth=[make(.22,(d,n,sr)=>{let l=0,m=0;for(let i=0;i<n;i++){const t=i/sr,w=Math.random()*2-1;l+=.2*(w-l);m+=.04*(l-m);d[i]=(l-m)*Math.sin(Math.min(1,t/.2)*Math.PI)}})];
   bufs.knife=[make(.24,(d,n,sr)=>{let l=0,m=0;for(let i=0;i<n;i++){const t=i/sr,w=Math.random()*2-1,f=.12+.3*Math.sin(Math.min(1,t/.16)*3.14);l+=f*(w-l);m+=.08*(l-m);d[i]=(l-m)*Math.sin(Math.min(1,t/.2)*Math.PI)}})];
+  bufs.bow=[make(.3,(d,n,sr)=>{let l=0,m=0;for(let i=0;i<n;i++){const t=i/sr,w=Math.random()*2-1;l+=.3*(w-l);m+=.05*(l-m);d[i]=(l-m)*Math.exp(-t*30)*1.6+Math.sin(6.283*(150+90*Math.exp(-t*40))*t)*Math.exp(-t*17)*.9+(w-l)*Math.exp(-t*190)}})];
   bufs.stab=[make(.2,(d,n,sr)=>{let l=0;for(let i=0;i<n;i++){const t=i/sr;l+=.1*((Math.random()*2-1)-l);d[i]=l*Math.exp(-t*26)*4+Math.sin(6.283*95*t)*Math.exp(-t*24)}})];
   bufs.hurt=[make(.12,(d,n,sr)=>{let l=0;for(let i=0;i<n;i++){const t=i/sr;l+=.13*((Math.random()*2-1)-l);d[i]=l*Math.exp(-t*34)*3+Math.sin(6.283*130*t)*Math.exp(-t*36)*.8}})];
   bufs.pin=[click(3100,60,.16)];bufs.bounce=[click(1150,70,.14)];bufs.ui=[click(980,95,.07,.6)];bufs.streak=[make(.5,(d,n,sr)=>{for(let i=0;i<n;i++){const t=i/sr,f=t<.11?660:t<.22?880:1320;d[i]=(Math.sin(6.283*f*t)+.3*Math.sin(6.283*f*2*t))*(t<.22?.6:Math.exp(-(t-.22)*9)*.7)}})];

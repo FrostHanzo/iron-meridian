@@ -15,10 +15,10 @@ addEventListener('pagehide',()=>{if(dirty)flush()});
 
 // ---- what opens when. Anything not listed is yours from the start ----
 export const REQ={
- g:{hornet:4,kestrel:4,longbow:5,tempest:6,krait:7,falcon:9,jian:10,anvil:12,lynx:13,outrider:14,ranger:15,drover:16,halberd:18,shrike:20,dragon:21,archer:22,condor:23,ural:25,judge:26,bison:28,locust:29,whisper:30,kolkov:31,lancer:34,patriot:35,union:36,hammer:37,arbiter:38,dingo:40,mistral:43,cossack:44,mink:47,vesper:49,falkner:50,rail:52,volkov:55},
- p:{steady:8,stalk:14,reach:18,mask:20,scav:26,aware:32,dead:38,ghost:55},
+ g:{hornet:4,kestrel:4,longbow:5,tempest:6,krait:7,falcon:9,jian:10,anvil:12,lynx:13,outrider:14,ranger:15,drover:16,halberd:18,shrike:20,dragon:21,archer:22,condor:23,ural:25,judge:26,bison:28,locust:29,whisper:30,kolkov:31,lancer:34,patriot:35,union:36,hammer:37,arbiter:38,dingo:40,mistral:43,cossack:44,mink:47,vesper:49,falkner:50,rail:52,volkov:55,warden:2,liberty:3,meister:6,garrison:8,osprey:11,comet:14,bastion:17,sirocco:19,steppe:22,talon:24,sahara:27,mule:28,cobalt:32,chopper:33,taiga:39,jackal:41,monarch:45,wolfram:46,spring:48},
+ p:{steady:8,stalk:14,reach:18,mask:20,scav:26,aware:32,blind:23,wired:29,eng:35,dead:38,ghost:55},
  w:{greed1:4,greed2:10,greed3:13,over:16,gun2:19,gun1:22,tact:25,danger:28},
- l:{axe:17},t:{shock:11},
+ l:{axe:17,betty:7,c4:12,claymore:21},t:{shock:11,smoke:3,sensor:9,empg:15,trophy:24,ti:30},
  k:{rc:5,sentry:9,lode:12,guard:15,vtol:18,heli:21,storm:24,agr:27,hog:30,cuav:33,mini:36,emp:39,vsat:42,gl:45,escort:48,dogs:51,swarm:54,dragon:35}};
 const SRC={g:GUNS,p:PERKS,w:WILD,l:LETH,t:TACT,k:STREAKS},WHAT={g:'Weapon',p:'Perk',w:'Wildcard',l:'Lethal',t:'Tactical',k:'Scorestreak'};
 export const nameOf=(k,id)=>SRC[k][id].name||SRC[k][id].n,whatOf=k=>WHAT[k];
@@ -47,20 +47,22 @@ export function doPrestige(){if(!canPrestige())return false;S.pr++;S.pt++;S.sp=0
 // ---- weapon levels: every gun works through its own list of attachments ----
 const G0=()=>({x:0,k:0,h:0,o:0,l:0,d:0,na:0,np:0});
 export const gun=id=>Object.assign(G0(),S.g[id]);
-const ORD=['reflex','quick','grip','supp','holo','stock','fast','cpu','acog','laser','ext','long','fmj','rapid','tf','sel'];
+const ORD=['reflex','quick','grip','supp','holo','brake','tknife','stock','fast','cpu','vzoom','acog','gl','laser','bipod','ext','long','hybrid','fmj','taped','rapid','key','hcal','tf','dual','dw','mms','sel'];
 export const attsOf=id=>ORD.filter(k=>canAtt(k,id));
 const wx=l=>300*(l-1)+60*(l-1)*(l-1),wmax=id=>attsOf(id).length+1;
 const wl=(id,x)=>{const m=wmax(id);let l=1;while(l<m&&x>=wx(l+1))l++;return l};
 export const wlevel=id=>{const x=gun(id).x,m=wmax(id),l=wl(id,x);return{l,m,p:l>=m?1:(x-wx(l))/(wx(l+1)-wx(l))}};
+// the attachment lists grew: whatever a gun had already earned stays open even though its place in the list moved
+if((S.v||0)<2){const O=['reflex','quick','grip','supp','holo','stock','fast','cpu','acog','laser','ext','long','fmj','rapid','tf','sel'];for(const id in S.g)if(GUNS[id]){const A=O.filter(k=>canAtt(k,id)&&!(k==='acog'&&GUNS[id].cls==='Sniper')),x=gun(id).x;let l=1;while(l<A.length+1&&x>=wx(l+1))l++;for(let i=0;i<l-1;i++)S.open[`a:${id}:${A[i]}`]=1}if(S.v)S.v=2}
 export const attReq=(id,a)=>attsOf(id).indexOf(a)+2;
 export const hasAtt=(id,a)=>everything()||!!S.open[`a:${id}:${a}`]||wlevel(id).l>=attReq(id,a);
 
 // ---- camos ----
 const T=(f,n,t)=>({f,n,t});
 export function camoReq(id,c){const cl=GUNS[id].cls,i=['desert','wood','arctic','tiger'].indexOf(c),sn=cl==='Sniper';
-  if(i>=0)return cl==='Launcher'?T('k',[3,8,15,25][i],'kills'):cl==='Shotgun'?T('k',[10,25,45,75][i],'kills'):sn?T('o',[5,15,30,50][i],'one-shot kills'):T('h',[5,15,30,50][i],'headshots');
-  if(c==='carbon')return cl==='Assault rifle'||cl==='LMG'||sn?T('l',10,'longshots'):T('d',cl==='Launcher'?3:10,'double kills');
-  if(c==='cherry')return cl==='Launcher'?T('np',15,'kills with no perks on'):T('na',sn?25:50,'kills with no attachments');
+  if(i>=0)return (cl==='Launcher'||cl==='Special')?T('k',[3,8,15,25][i],'kills'):cl==='Shotgun'?T('k',[10,25,45,75][i],'kills'):sn?T('o',[5,15,30,50][i],'one-shot kills'):T('h',[5,15,30,50][i],'headshots');
+  if(c==='carbon')return cl==='Assault rifle'||cl==='LMG'||sn?T('l',10,'longshots'):T('d',(cl==='Launcher'||cl==='Special')?3:10,'double kills');
+  if(c==='cherry')return (cl==='Launcher'||cl==='Special')?T('np',15,'kills with no perks on'):T('na',sn?25:50,'kills with no attachments');
   return null}
 const BASE=['desert','wood','arctic','tiger','carbon','cherry'];
 const earned=(id,c)=>{const q=camoReq(id,c);return!!q&&gun(id)[q.f]>=q.n};
@@ -68,7 +70,7 @@ const golds=id=>BASE.every(c=>earned(id,c));
 const sibs=id=>Object.keys(GUNS).filter(k=>!GUNS[k].streak&&GUNS[k].cls===GUNS[id].cls);
 export const hasCamo=(id,c)=>!c||c==='none'||everything()||!!S.open[`c:${id}:${c}`]||(c==='gold'?golds(id):c==='diamond'?sibs(id).every(golds):earned(id,c));
 export function camoText(id,c){if(c==='none')return'';if(c==='gold')return`${BASE.filter(b=>earned(id,b)).length} of ${BASE.length} other camos on this gun`;if(c==='diamond'){const L=sibs(id);return`Gold on ${L.filter(golds).length} of ${L.length} ${plural(GUNS[id].cls)}`}const q=camoReq(id,c);return`${Math.min(q.n,gun(id)[q.f])} of ${q.n} ${q.t}`}
-export const plural=c=>({'Assault rifle':'assault rifles',SMG:'SMGs',LMG:'LMGs',Shotgun:'shotguns',Sniper:'snipers',Pistol:'pistols',Launcher:'launchers'}[c]||c);
+export const plural=c=>({'Assault rifle':'assault rifles',SMG:'SMGs',LMG:'LMGs',Shotgun:'shotguns',Sniper:'snipers',Pistol:'pistols',Launcher:'launchers',Special:'specials'}[c]||c);
 export const camoDone=id=>[...BASE,'gold','diamond'].filter(c=>hasCamo(id,c)).length;
 
 // ---- challenges, each with three tiers. The first tier also earns a calling card ----
@@ -90,7 +92,7 @@ export function tick(sc,dt){if(sc>hw){const d=sc-hw;hw=sc;got+=d;add(d)}t0+=dt;i
 export const died=()=>{run=0;count('dth')},called=()=>count('c');
 // one of the player's own kills. o: what did it. party: the mode handed out the gun, so it earns no weapon progress
 export function kill(o,w,perks,time,party,foe){dirty=1;count('k');run++;const dbl=time-last<4.2;last=time;if(dbl)count('d');if(run===5)count('s5');if(run===10)count('s10');if(o.wall)count('w');if(o.tn)count('t');if(foe)count('i');
-  if(o.gun==='knife'||o.gun==='axe')count('m');else if(o.streak)count('ks');else if(o.gun==='frag'||o.gun==='semtex'||o.gun==='harpoon')count('b');
+  if(o.gun==='knife'||o.gun==='axe')count('m');else if(o.streak)count('ks');else if(o.gun==='frag'||o.gun==='semtex'||o.gun==='harpoon'||['comet','talon','betty','c4','claymore','ugl'].includes(o.gun))count('b');
   const g=GUNS[o.gun];if(!g||g.streak)return;if(o.head)count('h');if(o.dist>32)count('l');if(g.cls==='Sniper'&&o.full)count('o');if(party)return;
   const id=o.gun,s=S.g[id]=gun(id),l0=wlevel(id).l,c0=Object.keys(CAMOS).filter(c=>hasCamo(id,c)),was=golds(id);
   s.k++;s.x+=100+(o.head?25:0);if(o.head)s.h++;if(o.full)s.o++;if(o.dist>32)s.l++;if(dbl)s.d++;if(!w||!w.atts.length)s.na++;if(!perks)s.np++;
@@ -100,7 +102,7 @@ export function finish(win,sc){const b=Math.round(Math.max(0,sc)*(win?.25:.1));c
 
 // ---- classes ----
 // what a player already has on when this starts stays theirs, attachments and camos included
-export function grandfather(P){if(S.v)return;S.v=1;const o=S.open;for(const c of P.cls){for(const l of[c.p,c.s])if(l){if(reqOf('g',l.id))o['g:'+l.id]=1;for(const a of l.atts||[])o[`a:${l.id}:${a}`]=1;if(l.camo&&l.camo!=='none')o[`c:${l.id}:${l.camo}`]=1}for(const p of c.perks)if(reqOf('p',p))o['p:'+p]=1;for(const w of c.wild)if(reqOf('w',w))o['w:'+w]=1;if(c.leth&&reqOf('l',c.leth))o['l:'+c.leth]=1;if(c.tac&&reqOf('t',c.tac))o['t:'+c.tac]=1}for(const k of P.streaks)if(reqOf('k',k))o['k:'+k]=1;flush()}
+export function grandfather(P){if(S.v)return;S.v=2;const o=S.open;for(const c of P.cls){for(const l of[c.p,c.s])if(l){if(reqOf('g',l.id))o['g:'+l.id]=1;for(const a of l.atts||[])o[`a:${l.id}:${a}`]=1;if(l.camo&&l.camo!=='none')o[`c:${l.id}:${l.camo}`]=1}for(const p of c.perks)if(reqOf('p',p))o['p:'+p]=1;for(const w of c.wild)if(reqOf('w',w))o['w:'+w]=1;if(c.leth&&reqOf('l',c.leth))o['l:'+c.leth]=1;if(c.tac&&reqOf('t',c.tac))o['t:'+c.tac]=1}for(const k of P.streaks)if(reqOf('k',k))o['k:'+k]=1;flush()}
 // take off anything that is not unlocked
 export function fit(P){for(const c of P.cls){for(const w of['p','s']){const l=c[w];if(!l)continue;if(!has('g',l.id)){c[w]={id:w==='p'?'mako':'viper',atts:[],camo:'none'};continue}l.atts=(l.atts||[]).filter(a=>hasAtt(l.id,a));if(!hasCamo(l.id,l.camo))l.camo='none'}c.perks=c.perks.filter(p=>has('p',p));c.wild=c.wild.filter(w=>has('w',w));if(c.leth&&!has('l',c.leth))c.leth='frag';if(c.tac&&!has('t',c.tac))c.tac='stun'}
   P.streaks=P.streaks.filter(k=>has('k',k));for(const k of['uav','seek','care','strike'])if(P.streaks.length<3&&!P.streaks.includes(k))P.streaks.push(k)}

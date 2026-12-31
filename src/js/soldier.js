@@ -52,6 +52,7 @@ export class SoldierView{
   // s:{x,y,z,yaw,pitch,h,vx,vz,alive,sprint,reload,air}
   update(s,dt,light){
     if(light){for(const m of this.mats){m.envMapIntensity=light.a;if(m.emissiveMap){m.emissive.setRGB(light.r,light.g,light.b).multiply(m.color);m.emissiveIntensity=.55}}}
+    if(this.hot){if(!this.wasHot){this.wasHot=1;for(const m of this.mats)m.userData.e0=[m.emissive.clone(),m.emissiveIntensity]}for(const m of this.mats){m.emissive.setRGB(1,1,1);m.emissiveIntensity=7}}else if(this.wasHot){this.wasHot=0;for(const m of this.mats){m.emissive.copy(m.userData.e0[0]);m.emissiveIntensity=m.userData.e0[1]}}
     if(!s.alive){if(this.rag)this.stepRag(dt);return}
     if(this.rag){this.rag=null;for(const k in this.B)this.B[k].quaternion.copy(this.B[k].userData.r);this.B.Hips.position.copy(this.hipR);this.by=s.yaw}
     const B=this.B,k=1-Math.exp(-dt*11);const sp=Math.hypot(s.vx,s.vz);this.sm+=(sp-this.sm)*k;

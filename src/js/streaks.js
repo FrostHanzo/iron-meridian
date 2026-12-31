@@ -35,7 +35,7 @@ export function Streaks(X){
   // one round from a machine
   function shoot(o,from,to,kind,spread,snd='lmg'){const d=to.clone().sub(from).normalize();d.x+=(R()-.5)*spread;d.y+=(R()-.5)*spread;d.z+=(R()-.5)*spread;d.normalize();const h=X.trace(from,d,o.a,gun(kind));X.fx.tracer(from,h.p);X.flash(from,1.2);X.play(snd,.6,from,9);X.sent&&X.sent(from,h.p,snd);for(const k of h.hits){const w=k.a.alive;X.hurt(k.a,k.dmg,o.a,{gun:o.k,p:k.p,dir:d,dist:k.t});if(o.a.isMe&&w)X.hud.hit(false,!k.a.alive)}return h}
   const splash=(p,a,rad,dmg,tag)=>{for(const b of foes(a)){const e=V(b.pos.x,b.pos.y+.9,b.pos.z),d=e.distanceTo(p);if(d<rad&&X.W.los(V(p.x,p.y+.3,p.z),e)){X.hurt(b,dmg*(1-d/rad*.6)*(b.perks.flak?.4:1),a,{gun:tag,p:p.clone(),dir:e.sub(p).normalize(),boom:1});if(a.isMe)X.hud.hit(false,!b.alive)}}};
-  function seek(o,from,range){let b=null,bd=range;for(const e of foes(o.a)){if(e.perks.cold&&(o.k==='heli'||o.k==='escort'))continue;const q=V(e.pos.x,e.pos.y+e.eye*.7,e.pos.z),d=q.distanceTo(from);if(d<bd&&X.W.los(from,q)){bd=d;b=e;o.q=q}}return b}
+  function seek(o,from,range){let b=null,bd=range;for(const e of foes(o.a)){if(e.perks.blind||e.perks.cold&&(o.k==='heli'||o.k==='escort'))continue;const q=V(e.pos.x,e.pos.y+e.eye*.7,e.pos.z),d=q.distanceTo(from);if(d<bd&&X.W.los(from,q)){bd=d;b=e;o.q=q}}return b}
   const turnTo=(o,q,from,rate,dt)=>{const ty=Math.atan2(-(q.x-from.x),-(q.z-from.z)),e=wrap(ty-o.yaw);o.yaw+=cl(e,-rate*dt,rate*dt);return Math.abs(e)};
   const top=(x,z)=>{const h=X.W.ray(x,60,z,0,-1,0,80);return h?60-h.t:0};
 
