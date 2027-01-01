@@ -60,27 +60,27 @@ export class ViewModel{
   twin(dt,s,x,y,z,rx,ry,rz,hide){this.kL*=Math.exp(-dt*13);this.mfL=(this.mfL||0)-dt;const G=this.gunL,k=this.kL,r=this.k;G.visible=!hide&&this.away<1&&!s.melee;G.position.set(-x-.004,y-r.p*.0036+k*.012,z-r.z*.95+k*.034);G.rotation.set(rx-r.p*.052+k*.16,-ry,-rz,'YXZ');G.updateMatrix();if(this.mfL>0){this.mfT=Math.max(this.mfT,0)}}
   // s:{ads,sprint,speed,side,air,raise 0..1,reload 0..1|null,empty,bolt 0..1,melee 0..1,nade 0..1,mantle,dx,dy,crouch,firing}
   update(dt,s,quat,light,sunDir){
-    this.t+=dt;const U=this.gun.userData,g=this.st,a=S(g.scope?Math.min(1,s.ads/.93):s.ads),P=U.pistol;this.cam.quaternion.copy(quat);
+    this.t+=dt;const U=this.gun.userData,g=this.st,a=S(g.scope?Math.min(1,s.ads/.93):1-Math.pow(1-s.ads,1.35)),P=U.pistol;this.cam.quaternion.copy(quat);
     const k=this.k;if(this.wasAir&&!s.air){k.vp-=1.5;k.vz+=.35;k.vr+=(Math.random()-.5)*2}if(!this.wasAir&&s.air)k.vp+=.8;this.wasAir=s.air;
     const sp=(p,v,c,d)=>{k[v]+=(-c*k[p]-d*k[v])*dt;k[p]+=k[v]*dt};for(let i=0,n=Math.max(1,Math.ceil(dt/.008)),q=dt/n;i<n;i++){const D=dt;dt=q;sp('z','vz',520,30);sp('p','vp',330,22);sp('y','vy',420,26);sp('r','vr',300,18);dt=D}
     this.spr=L(this.spr,s.sprint&&s.reload==null?1:0,1-Math.exp(-dt*(s.sprint?9:13)));this.air=L(this.air,s.air?1:0,1-Math.exp(-dt*6));this.sd=L(this.sd||0,s.side||0,1-Math.exp(-dt*7));this.mv=L(this.mv||0,Math.min(1,s.speed/4.8),1-Math.exp(-dt*8));
     this.sw.x=L(this.sw.x,Math.max(-1,Math.min(1,s.dx*.9)),1-Math.exp(-dt*8));this.sw.y=L(this.sw.y,Math.max(-1,Math.min(1,s.dy*.9)),1-Math.exp(-dt*8));
-    this.bob+=dt*(s.speed*1.62);const m=this.mv*(s.air?.15:1),bA=1-a*.9,sk=S(this.spr)*(1-a),wk=m*bA*(1-sk);
+    this.bob+=dt*s.speed*L(1.45,1.26,this.spr);const m=this.mv*(s.air?.15:1),bA=1-a*.9,sk=S(this.spr)*(1-a),wk=m*bA*(1-sk);
     const c1=Math.sin(this.bob),c2=Math.cos(this.bob),st=Math.abs(c2);
-    const H=this.gid==='reaper'?[.17,-.25,-.36]:P?[.118,-.146,-.47]:[.142,-.172,U.butt<-.3&&U.magP[0]<0?-.47:g.cls==='Launcher'?-.36:-.42],al=this.alK=L(this.alK||0,s.alt&&U.sightY2?1:0,1-Math.exp(-dt*14)),A=[0,-L(U.sightY,U.sightY2||0,al),L((P?-.4:g.optic==='acog'||g.optic==='hybrid'||g.optic==='dual'?-.135:g.optic?-.25:-.21)+U.sightA,-.25+(U.sightA2||0),al)];if(g.scope)A[2]=-LENS/(.8*Math.tan(this.cam.fov*Math.PI/360))-.1525;
-    let x=L(H[0],A[0],a),y=L(H[1],A[1],a),z=L(H[2],A[2],a),rx=0,ry=L(.05,0,a),rz=L(-.035,0,a);
+    const H=this.gid==='reaper'?[.17,-.25,-.36]:P?[.118,-.146,-.47]:g.cls==='Launcher'?[.142,-.172,-.36]:[.127,clamp(-.140-(U.sightY-.089)*.6,-.172,-.118),U.butt<-.3&&U.magP[0]<0?-.43:-.38],lv=P||g.cls==='Launcher'||this.gid==='reaper'?0:1,al=this.alK=L(this.alK||0,s.alt&&U.sightY2?1:0,1-Math.exp(-dt*14)),A=[0,-L(U.sightY,U.sightY2||0,al),L((P?-.4:g.optic==='acog'||g.optic==='hybrid'||g.optic==='dual'?-.135:g.optic?-.25:-.21)+U.sightA,-.25+(U.sightA2||0),al)];if(g.scope)A[2]=-LENS/(.8*Math.tan(this.cam.fov*Math.PI/360))-.1525;
+    let x=L(H[0],A[0],a),y=L(H[1],A[1],a),z=L(H[2],A[2],a),rx=-.075*lv*(1-a),ry=L(.04,0,a),rz=L(-.035,0,a);
     y-=Math.sin(a*Math.PI)*.014;rz+=Math.sin(a*Math.PI)*.085;x+=Math.sin(a*Math.PI)*.004;
     // breathing, walking, turning, strafing, jumping
     y+=Math.sin(this.t*1.5)*.0015*bA;rx+=Math.sin(this.t*1.5+.6)*.004*bA;
     // weight: it lags when you set off or stop, and sits back in the shoulder through a long burst
     this.vl=L(this.vl||0,s.speed,1-Math.exp(-dt*5));{const q=clamp((s.speed-this.vl)/4.5,-1,1)*bA;z+=q*.016;rx+=q*.030;y-=q*.004}
     this.hot=(this.hot||0)*Math.exp(-dt*3.2);z+=this.hot*.013*(1-a*.55);rx+=this.hot*.020*(1-a*.9);x+=Math.sin(this.t*61)*.0007*this.hot;y+=Math.sin(this.t*53)*.0006*this.hot;
-    x+=c1*.0088*wk;y+=(-st*.0105+.005)*wk;rz+=c1*.016*wk;ry+=c1*.010*wk;rx+=(st-.5)*.018*wk;z+=.012*wk;
+    x+=c1*.0125*wk;y+=(-st*.0105+.005)*wk;rz+=c1*.016*wk;ry+=c1*.010*wk;rx+=(st-.5)*.018*wk;z+=.012*wk;
     x-=this.sw.x*.021*(1-a*.8);y+=this.sw.y*.016*(1-a*.8);ry+=this.sw.x*.085*(1-a*.82);rx+=this.sw.y*.06*(1-a*.82);rz+=this.sw.x*.10*(1-a*.7);
     rz-=this.sd*.055*(1-a*.6);x-=this.sd*.006*bA;y+=this.air*.014*(1-a);rx-=this.air*.05*(1-a);if(s.crouch){rz+=.06*(1-a);x-=.006*(1-a)}
     if(sk>.001){const w=Math.sin(this.bob),w2=Math.sin(this.bob*2+.5);if(P){x=L(x,.10+w*.022,sk);y=L(y,-.155+w2*.016,sk);z=L(z,-.36,sk);rx=L(rx,.62+w2*.07,sk);ry=L(ry,.16+w*.10,sk);rz=L(rz,.10+w*.10,sk)}
-      else{x=L(x,-.012+w*.034,sk);y=L(y,-.182+w2*.017,sk);z=L(z,-.325+w2*.008,sk);rx=L(rx,.30+w2*.06,sk);ry=L(ry,.80+w*.09,sk);rz=L(rz,.30+w*.11,sk)}}
-    const rs=1-(s.first!=null?S(s.first/.34):S(s.raise));y-=rs*.25;x+=rs*.03;rx-=rs*.75;rz+=rs*.42;if(s.mantle){y-=.2*s.mantle;rx-=.6*s.mantle}
+      else{const u=-Math.cos(this.bob*2);x=L(x,-.015+w*.062,sk);y=L(y,-.240+u*.028,sk);z=L(z,-.318,sk);rx=L(rx,-.34+u*.05,sk);ry=L(ry,.32-w*.10,sk);rz=L(rz,.16-w*.10,sk)}}
+    const rs=1-(s.first!=null?S(s.first/.34):S(s.raise));y-=rs*(P?.25:.30);x+=rs*.03;rx+=rs*(P?-.75:.70);rz+=rs*(P?.42:.22);if(s.mantle){y-=.2*s.mantle;rx-=.6*s.mantle}
     // moving parts
     const mg=U.magG,bo=U.boltG;mg.position.set(0,0,0);mg.rotation.set(0,0,0);mg.visible=true;let bz=0;this.boltT+=dt;if(this.boltT<.09&&!g.bolt)bz=Math.sin(this.boltT/.09*Math.PI)*(P?.034:.03);if(P&&s.dry)bz=.034;
     const seq=[['fore',0]];let off=null; // the left hand visits these in turn: [spot, how far it has got there]
@@ -89,7 +89,7 @@ export class ViewModel{
       if(U.rev){rz-=.55*up;rx+=.30*up;y+=.05*up;x-=.05*up;mg.position.x=-.030*seg(t,.12,.2)*(1-seg(t,.78,.86));rx+=.45*seg(t,.22,.3)*(1-seg(t,.36,.44));seq.push(['cyl',seg(t,.05,.14)]);off=seg(t,.3,.4)*(1-seg(t,.46,.58));seq.push(['fore',seg(t,.86,.97)]);hit('m',t,.62,()=>{k.vp+=1.2})}
       else if(g.shell){rz-=.62*up;rx+=.16*up;y+=.045*up;x-=.045*up;const c=(t*(s.shells||4))%1;seq.push(['port',seg(t,.03,.1)]);off=(1-S(Math.abs(c-.5)*2.4))*.0+S(1-Math.abs(c-.0)*3)*.55+S(1-Math.abs(c-1)*3)*.55;off*=seg(t,.06,.12)*(1-seg(t,.86,.92));seq.push(['fore',seg(t,.88,.98)]);y+=S(1-Math.abs(c-.55)*9)*.004}
       else{ // tilt the well toward the free hand, strip the mag, bring the new one up, seat it
-        rz-=(P?.34:.50)*up;rx+=(P?.24:.20)*up;ry+=(P?.10:.16)*up;y+=(P?.035:.062)*up;x-=(P?.03:.052)*up;z-=.015*up;const bp=!P&&U.magP[0]<0;if(bp){x-=.085*up;y+=.075*up;z-=.150*up;ry+=.20*up;rx+=.06*up}
+        rz-=(P?.34:.50)*up;rx+=(P?.24:.20)*up;ry+=(P?.10:.16)*up;y+=(P?.035:.050)*up;x-=(P?.03:.012)*up;if(!P){const q=Math.sin(seg(t,0,.17)*Math.PI);rx+=.13*q;y+=.016*q}z-=.015*up;const bp=!P&&U.magP[0]<0;if(bp){x-=.070*up;y+=.060*up;z-=.160*up;ry+=.20*up;rx+=.06*up}
         const pull=seg(t,.17,.29),back=seg(t,.36,.53),seat=seg(t,.575,.62);let ox=-.07*pull,oy=-.36*pull*pull-.02*seg(t,.15,.18),oz=.13*pull,rt=.55*pull;if(t>.32){const q=1-back;ox=-.16*q-.012*(1-seat);oy=-.34*q-.072*(1-seat);oz=.10*q+.018*(1-seat);rt=.65*q+.16*(1-seat)}
         mg.position.set(ox,oy,oz);mg.rotation.x=rt;seq.push(['mag',seg(t,.05,.15)]);
         rx+=.05*Math.sin(seg(t,.15,.24)*Math.PI);{const w=seg(t,.27,.38)*(1-seg(t,.46,.57));y-=.018*w;rx-=.05*w;rz+=.10*w;x+=.008*w+Math.sin(this.t*2.2)*.002*w}y+=.010*Math.sin(seg(t,.57,.68)*Math.PI);hit('m',t,.605,()=>{k.vp+=2.4;k.vz-=.25;k.vr+=1.6});

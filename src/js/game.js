@@ -541,7 +541,7 @@ TEX.max=cfg.tex;TEX.ani=cfg.ani;World.grass=cfg.plants;
 const baseFov=()=>{const f=clamp(cfg.fov,65,120);return f};
 const vert=f=>2*Math.atan(Math.tan(f*D/2)*9/16)/D; // the FOV setting is horizontal at 16:9
 // zoom by how much bigger things look, not by degrees, so a scope closes in at an even pace instead of lurching at the end
-function camFov(g=me&&me.w.g,ads=me?me.ads:0){const f=baseFov();if(!g||!ads)return f;const t=cfg.afov==='ind'?Math.min(f,g.fov):Math.atan(Math.tan(f*D/2)*Math.tan(g.fov*D/2)/Math.tan(65*D/2))*2/D;const e=ads*ads*(3-2*ads),a=Math.log(Math.tan(f*D/2)),b=Math.log(Math.tan(t*D/2));return 2*Math.atan(Math.exp(a+(b-a)*e))/D}
+function camFov(g=me&&me.w.g,ads=me?me.ads:0){const f=baseFov();if(!g||!ads)return f;const t=cfg.afov==='ind'?Math.min(f,g.fov):Math.atan(Math.tan(f*D/2)*Math.tan(g.fov*D/2)/Math.tan(65*D/2))*2/D;const q=g.scope?ads:clamp((ads-.2)/.8,0,1),e=q*q*(3-2*q),a=Math.log(Math.tan(f*D/2)),b=Math.log(Math.tan(t*D/2));return 2*Math.atan(Math.exp(a+(b-a)*e))/D}
 function lightAt(p,o={}){const l=[0,0,0];o.a=W.sky(p.x,p.y,p.z,0,1,0,8)*th.env;W.lampAt(p.x,p.y,p.z,null,0,0,l);o.r=l[0];o.g=l[1];o.b=l[2];const s=th._d;o.sun=W.ray(p.x,p.y,p.z,s.x,s.y,s.z,80)?0:th.si;o.sunC=sun.color;return o}
 const lerpL=(a,b,k)=>{for(const q of['a','r','g','b','sun'])a[q]=a[q]===undefined?b[q]:a[q]+(b[q]-a[q])*k;a.sunC=b.sunC;return a};
 let vl={},vlT=0,vlN=null;
