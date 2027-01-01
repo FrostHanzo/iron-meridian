@@ -2,7 +2,7 @@
 // of the map, looks for a bare stretch of wall with clear ground below and a clear roof above, and puts ladders there.
 // A map with too few usable roofs gets scaffold lookouts instead. link() runs once the ground has its final shape.
 const PAR=.55; // height of the low wall round a flat roof
-export function place(w){w.ladders=[];const D=w.def;if(D.noladder)return;w.s=1;const FH=3.2,X=Math.max(-w.x0,w.x1),Z=Math.max(-w.z0,w.z1),hs=[];
+export function place(w){w.ladders=w.ladders||[];const D=w.def;if(D.noladder)return;w.s=1;const FH=3.2,X=Math.max(-w.x0,w.x1),Z=Math.max(-w.z0,w.z1),hs=[];
   // nobody may walk through a pitched roof now that flat ones next door can be reached
   for(const[o,s]of w.houses||[])if(o.gable){const r=s<0?[-o.x1,-o.z1,-o.x0,-o.z0]:[o.x0,o.z0,o.x1,o.z1],b=w.col(r[0]-.4,(o.f||1)*FH+.05,r[1]-.4,r[2]+.4,30,r[3]+.4,'clip');b.hi=1}
   for(const[o,s]of w.houses||[]){if(o.gable||o.noroof||(o.f||1)>2||o.noup)continue;const r=s<0?[-o.x1,-o.z1,-o.x0,-o.z0]:[o.x0,o.z0,o.x1,o.z1],cx=(r[0]+r[2])/2,cz=(r[1]+r[3])/2;if(r[2]-r[0]<3.4||r[3]-r[1]<3.4||Math.abs(cx)>X*.68||Math.abs(cz)>Z*.92)continue;hs.push({r,Y:(o.f||1)*FH,cx,cz,d:Math.hypot(cx,cz*.8)+((o.f||1)>1?-2:0)})}
@@ -18,7 +18,7 @@ function fits(w,x,z,nx,nz,Y){const g=w.floorAt(x+nx*.5,z+nz*.5,1);if(g<-.2||g>.9
   if(w.overlap(x+nx*.47,g+.06,z+nz*.47,.38,Y+PAR+1.9-g)||w.overlap(x+nx*1.15,g+.45,z+nz*1.15,.36,1.4)||w.overlap(x+nx*1.8,g+.45,z+nz*1.8,.36,1.4))return false;
   return!w.overlap(x-nx*.8,Y+.06,z-nz*.8,.38,1.9)&&!w.overlap(x-nx*1.5,Y+.06,z-nz*1.5,.36,1.9)&&!(w.ladders.some(l=>Math.hypot(l.x-x,l.z-z)<3))&&!(w.wet||[]).some(q=>x+nx>q[0]&&x+nx<q[2]&&z+nz>q[1]&&z+nz<q[3])}
 // the two rails, the rungs and the brackets that hold them off the wall
-function make(w,x,z,nx,nz,y0,y1){const c=0x5d6468,tx=-nz,tz=nx,k=.15,W=.23,top=y1+.05,B=(u0,v0,u1,v1,a,b)=>{const P=[x+nx*u0+tx*v0,z+nz*u0+tz*v0],Q=[x+nx*u1+tx*v1,z+nz*u1+tz*v1];w.V(Math.min(P[0],Q[0]),a,Math.min(P[1],Q[1]),Math.max(P[0],Q[0]),b,Math.max(P[1],Q[1]),'chrome',c)};
+export function make(w,x,z,nx,nz,y0,y1){const c=0x5d6468,tx=-nz,tz=nx,k=.15,W=.23,top=y1+.05,B=(u0,v0,u1,v1,a,b)=>{const P=[x+nx*u0+tx*v0,z+nz*u0+tz*v0],Q=[x+nx*u1+tx*v1,z+nz*u1+tz*v1];w.V(Math.min(P[0],Q[0]),a,Math.min(P[1],Q[1]),Math.max(P[0],Q[0]),b,Math.max(P[1],Q[1]),'chrome',c)};
   for(const s of[-1,1]){const v=s*W;B(k-.03,v-.014,k+.03,v+.014,y0-.02,top+.55);for(let y=y0+.5;y<y1;y+=1.35)B(0,v-.02,k,v+.02,y,y+.03);B(-.2,v-.014,k+.03,v+.014,top+.52,top+.57);B(-.24,v-.014,-.19,v+.014,y1,top+.57)}
   for(let y=y0+.28;y<y1;y+=.3)B(k-.016,-W,k+.016,W,y,y+.03);
   w.ladders.push({x,z,nx,nz,y0,y1});(w.keep=w.keep||[]).push([Math.min(x,x+nx*2.4)-1.7,Math.min(z,z+nz*2.4)-1.7,Math.max(x,x+nx*2.4)+1.7,Math.max(z,z+nz*2.4)+1.7])}
