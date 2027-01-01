@@ -1,5 +1,5 @@
 // Keyboard/mouse with pointer lock (drag-look fallback) and full gamepad support.
-export const cfg=Object.assign({sens:5,adsSens:.8,fov:80,vol:80,mus:60,unl:'earn',inv:false,toggleAds:false,assist:true,q:'high',rumble:true,layout:'default',sticks:'default',flip:false,dz:.14,glyph:'auto',autoSprint:false,binds:null},load('im_cfg'));
+export const cfg=Object.assign({sens:5,adsSens:.8,fov:80,vol:80,mus:60,ann:true,unl:'earn',inv:false,toggleAds:false,assist:true,q:'high',rumble:true,layout:'default',sticks:'default',flip:false,dz:.14,glyph:'auto',autoSprint:false,binds:null},load('im_cfg'));
 if(!cfg.v2){cfg.v2=1;cfg.pad=4}cfg.pad=Math.max(1,Math.min(14,Math.round(cfg.pad)||4));
 export function load(k,d={}){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
 export function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}

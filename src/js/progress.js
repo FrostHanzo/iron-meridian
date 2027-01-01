@@ -91,7 +91,7 @@ export function add(n){if(!(n>0))return;const a=rank().l;xp.x=master()?xp.x+Math
 function count(id,n=1){S.s[id]=(S.s[id]||0)+n;const c=CH.find(q=>q.id===id);if(!c)return;for(let t=S.ch[id]||0;t<3&&S.s[id]>=c.t[t];t=S.ch[id]){S.ch[id]=t+1;tell('ch',`${c.n} ${TIER[t]}`,`+${CXP[t].toLocaleString()} XP${t?'':' and a calling card'}`);add(CXP[t])}}
 
 // ---- supply drops ----
-// Earned by playing and nothing else. Every one holds one to three items and always at least one weapon variant.
+// Earned by playing and nothing else. Every one holds three different items, at least one of them a weapon variant. An advanced one has better odds and at least one Professional or Elite item.
 export const EVERY=480;const RAR=[[.62,.29,.09],[.44,.41,.15]],DUP=[500,1000,2500];
 export const drops=()=>({n:S.dr,a:S.ad,p:S.dt/EVERY,left:EVERY-S.dt,xp:S.bx,fast:S.bf,cs:S.cs}),varN=b=>varsOf(b).filter(hasVar).length,varAll=()=>Object.keys(S.vr).length;
 // ---- what you wear and do ----
@@ -102,11 +102,11 @@ export const look=()=>packW({head:on('head',S.eq.head),face:on('face',S.eq.face)
 export const moves=s=>S.eq[s].map(k=>on(s,k));
 export function putW(s,k,i=0){if(!hasW(s,k))return false;if(s==='gest'||s==='emote'){const L=S.eq[s],j=L.indexOf(k);if(j>=0)L[j]=L[i];L[i]=k}else S.eq[s]=k;flush();return true}
 const roll=W=>{let q=Math.random();for(let i=0;i<3;i++)if((q-=W[i])<0)return i;return 0},one=L=>L[Math.random()*L.length|0];
-export function openDrop(adv){if(adv?S.ad<1:S.dr<1)return null;adv?S.ad--:S.dr--;const q=Math.random(),n=adv||q<.25?3:q<.65?2:1,out=[],B=Object.keys(GUNS).filter(k=>!GUNS[k].streak),mine=B.filter(k=>has('g',k)),got=new Set();
+export function openDrop(adv){if(adv?S.ad<1:S.dr<1)return null;adv?S.ad--:S.dr--;const n=3,out=[],B=Object.keys(GUNS).filter(k=>!GUNS[k].streak),mine=B.filter(k=>has('g',k)),got=new Set();
   for(let i=0;i<n;i++){let t=roll(RAR[adv?1:0]);if(adv&&i===n-1&&!out.some(o=>o.t>0))t=Math.max(1,t);
-    const z=Math.random();if(i&&z>=.45&&z<.85){let id;for(let k=0;k<4;k++){id=one(ALLW.filter(q=>{const[s,w]=q.split(':');return WEAR[s][w].t===t}));if(!S.it[id]&&!got.has(id))break}const dup=!!S.it[id];got.add(id);if(dup)add(DUP[t]);else S.it[id]=1;out.push({k:'wear',t,id,dup,xp:dup?DUP[t]:0})}
-    else if(!i||z<.45){let id;for(let k=0;k<4;k++){const b=one(Math.random()<.6?mine:B);id=one(varsOf(b).filter(v=>GUNS[v].tier===t));if(!S.vr[id]&&!got.has(id))break}const dup=!!S.vr[id];got.add(id);if(dup)add(DUP[t]);else S.vr[id]=1;out.push({k:'var',t,id,dup,xp:dup?DUP[t]:0,open:has('g',baseOf(id))})}
-    else{const m=[15,30,45][t],r=Math.random();if(r<.4){S.bx+=m*60;out.push({k:'xp',t,m})}else if(r<.75){S.bf+=m*60;out.push({k:'fast',t,m})}else{S.cs=one([['uav','seek','rc'],['cuav','sentry','care'],['strike','guard','heli']][t]);out.push({k:'streak',t,id:S.cs})}}}
+    let z=Math.random();if(z>=.85&&got.has('boost'))z=Math.random()*.85;if(i&&z>=.45&&z<.85){let id;for(let k=0;k<40;k++){id=one(ALLW.filter(q=>{const[s,w]=q.split(':');return WEAR[s][w].t===t}));if(!got.has(id)&&(k>3||!S.it[id]))break}const dup=!!S.it[id];got.add(id);if(dup)add(DUP[t]);else S.it[id]=1;out.push({k:'wear',t,id,dup,xp:dup?DUP[t]:0})}
+    else if(!i||z<.45){let id;for(let k=0;k<40;k++){const b=one(Math.random()<.6?mine:B);id=one(varsOf(b).filter(v=>GUNS[v].tier===t));if(!got.has(id)&&(k>3||!S.vr[id]))break}const dup=!!S.vr[id];got.add(id);if(dup)add(DUP[t]);else S.vr[id]=1;out.push({k:'var',t,id,dup,xp:dup?DUP[t]:0,open:has('g',baseOf(id))})}
+    else{got.add('boost');const m=[15,30,45][t],r=Math.random();if(r<.4){S.bx+=m*60;out.push({k:'xp',t,m})}else if(r<.75){S.bf+=m*60;out.push({k:'fast',t,m})}else{S.cs=one([['uav','seek','rc'],['cuav','sentry','care'],['strike','guard','heli']][t]);out.push({k:'streak',t,id:S.cs})}}}
   flush();return out}
 // a scorestreak from a drop waits for the next match that allows them
 export function takeStreak(){const s=S.cs;if(s){S.cs='';flush()}return s}
@@ -116,7 +116,7 @@ let hw=0,run=0,last=-9,t0=0,got=0;
 export function begin(){hw=0;run=0;last=-9;got=0;news=[]}
 export function tick(sc,dt){if(sc>hw){const d=sc-hw;hw=sc;got+=d;add(d*(S.bx>0?2:1))}
   // a drop comes with time played, twice as fast under Rapid supply
-  if(S.bx>0)S.bx=Math.max(0,S.bx-dt);S.dt+=dt*(S.bf>0?2:1);if(S.bf>0)S.bf=Math.max(0,S.bf-dt);if(S.dt>=EVERY){S.dt-=EVERY;S.dr++;dirty=1;tell('drop','Supply drop earned','Open it in Barracks')}dirty=1;t0+=dt;if(t0>6){t0=0;if(dirty)flush()}}
+  if(S.bx>0)S.bx=Math.max(0,S.bx-dt);S.dt+=dt*(S.bf>0?2:1);if(S.bf>0)S.bf=Math.max(0,S.bf-dt);if(S.dt>=EVERY){S.dt-=EVERY;S.dr++;dirty=1;tell('drop','Supply drop earned','Three items. Open it in Barracks')}dirty=1;t0+=dt;if(t0>6){t0=0;if(dirty)flush()}}
 export const died=()=>{run=0;count('dth')},called=()=>count('c');
 // one of the player's own kills. o: what did it. party: the mode handed out the gun, so it earns no weapon progress
 export function kill(o,w,perks,time,party,foe){o={...o,gun:baseOf(o.gun||'')};dirty=1;count('k');run++;const dbl=time-last<4.2;last=time;if(dbl)count('d');if(run===5)count('s5');if(run===10)count('s10');if(o.wall)count('w');if(o.tn)count('t');if(foe)count('i');

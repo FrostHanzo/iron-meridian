@@ -1,5 +1,5 @@
 // All sound is synthesised at load: layered gun reports, foley and UI ticks.
-import {music} from './music.js';
+import {music} from './music.js';import {cfg} from './input.js';
 let C,out,rev,bufs={},vol=.8;
 export const audio={ready:false};
 function make(sec,f){const n=Math.floor(sec*C.sampleRate),b=C.createBuffer(1,n,C.sampleRate),d=b.getChannelData(0),sr=C.sampleRate;f(d,n,sr);let m=0;for(let i=0;i<n;i++)m=Math.max(m,Math.abs(d[i]));if(m>0)for(let i=0;i<n;i++)d[i]=d[i]/m*.95*Math.min(1,(n-i)/300);return b}
@@ -30,7 +30,19 @@ export function initAudio(v){if(C)return C.resume();try{C=new(window.AudioContex
   bufs.zap=[make(.3,(d,n,sr)=>{for(let i=0;i<n;i++){const t=i/sr;d[i]=(Math.sin(6.283*120*t)>0?.5:-.5)*(Math.random()*.7+.3)*Math.exp(-t*9)}})];
   bufs.brrt=[make(.2,(d,n,sr)=>{let l=0;for(let i=0;i<n;i++){const t=i/sr;l+=.12*((Math.random()*2-1)-l);d[i]=l*3*(.55+.45*Math.sin(6.283*66*t))*Math.min(1,t*60)*Math.min(1,(.2-t)*20)}})];
   bufs.beat=[make(.4,(d,n,sr)=>{for(let i=0;i<n;i++){const t=i/sr;d[i]=Math.sin(6.283*52*t)*Math.exp(-t*20)+(t>.17?.7*Math.sin(6.283*46*t)*Math.exp(-(t-.17)*20):0)}})];
+  // supply drops: the fall, the landing, the latches, the lid, and a reveal for each grade
+  const T=6.283,nz=()=>Math.random()*2-1;
+  bufs.dfall=[make(.95,(d,n,sr)=>{let l=0,m=0,p=0;for(let i=0;i<n;i++){const t=i/sr,u=t/.95,w=nz();l+=(.03+.30*u*u)*(w-l);m+=.02*(l-m);p+=(190-120*u)/sr;d[i]=((l-m)*2.2+Math.sin(T*p)*.35)*(u*u*.9+.06)}})];
+  bufs.dland=[make(1.5,(d,n,sr)=>{let l=0,m=0,p=0;for(let i=0;i<n;i++){const t=i/sr,w=nz();l+=.09*(w-l);m+=.02*(w-m);p+=(38+62*Math.exp(-t*22))/sr;d[i]=Math.tanh((Math.sin(T*p)*Math.exp(-t*6.5)*1.5+l*4*Math.exp(-t*16)+m*6*Math.exp(-t*4)+w*Math.exp(-t*170)*.9)*1.5)+(Math.sin(T*311*t)+.7*Math.sin(T*473*t)+.5*Math.sin(T*742*t)+.3*Math.sin(T*1187*t))*Math.exp(-t*8.5)*.13}})];
+  bufs.latch=[make(.24,(d,n,sr)=>{let l=0;for(let i=0;i<n;i++){const t=i/sr,w=nz();l+=.3*(w-l);d[i]=(w-l)*(Math.exp(-t*210)+.8*(t>.045?Math.exp(-(t-.045)*130):0))+(Math.sin(T*640*t)*.6+Math.sin(T*1490*t)*.35)*Math.exp(-t*42)+Math.sin(T*120*t)*Math.exp(-t*48)*.9}})];
+  bufs.dhiss=[make(1.5,(d,n,sr)=>{let l=0,h=0,p=0;for(let i=0;i<n;i++){const t=i/sr,w=nz();l+=.5*(w-l);h=w-l;p+=(70+120*Math.min(1,t/.5))/sr;d[i]=h*(Math.min(1,t*60)*Math.exp(-t*4.6))*.9+((p%1)*2-1)*.10*Math.sin(Math.min(1,t/.6)*Math.PI)+(t>.5?Math.sin(T*82*t)*Math.exp(-(t-.5)*12)*.7+nz()*Math.exp(-(t-.5)*70)*.5:0)}})];
+  bufs.dcard=[make(.3,(d,n,sr)=>{let l=0,m=0;for(let i=0;i<n;i++){const t=i/sr,w=nz(),f=.08+.4*Math.sin(Math.min(1,t/.22)*3.14);l+=f*(w-l);m+=.06*(l-m);d[i]=(l-m)*Math.sin(Math.min(1,t/.26)*Math.PI)}})];
+  const chord=(F,len,dc,hit,sh)=>make(len,(d,n,sr)=>{let m=0,l=0;for(let i=0;i<n;i++){const t=i/sr,w=nz();m+=.05*(w-m);l+=.4*(w-l);let v=0;F.forEach((f,j)=>{const u=t-j*sh;if(u>0)v+=(Math.sin(T*f*u)+.35*Math.sin(T*f*2.003*u)+.16*Math.sin(T*f*3.01*u))*Math.min(1,u*300)*Math.exp(-u*dc)});d[i]=v/F.length+hit*(Math.sin(T*(44+60*Math.exp(-t*18))*t)*Math.exp(-t*4.5)+m*3*Math.exp(-t*9)+(w-l)*Math.exp(-t*60)*.35)}});
+  bufs.rev0=[chord([392,587.3],.6,11,.22,.03)];bufs.rev1=[chord([440,659.3,880],1.1,5.5,.45,.055)];bufs.rev2=[chord([349.2,523.3,698.5,880,1046.5,1396.9],2.6,2.0,1.25,.07)];
   audio.ready=true;music.use(C,out)}
+// ---- the announcer: one line at a time, loaded the first time it is needed ----
+let vD=null,vB={},vS=null,vN=0;export function say(k,g=1){if(!audio.ready||cfg.ann===false)return 0;const me=++vN;(async()=>{vD=vD||(await import('./voice-data.js')).default;const L=vD[k];if(!L)return;const i=Math.random()*L.length|0,id=k+i;if(!vB[id]){const s=atob(L[i]),b=new Uint8Array(s.length);for(let j=0;j<s.length;j++)b[j]=s.charCodeAt(j);vB[id]=await C.decodeAudioData(b.buffer)}if(me!==vN)return;if(vS)try{vS.stop()}catch(e){}const s=vS=C.createBufferSource(),a=C.createGain(),w=C.createGain();s.buffer=vB[id];a.gain.value=g;w.gain.value=.14;s.connect(a);a.connect(out);a.connect(w);w.connect(rev);s.start();audio.said=id})().catch(e=>console.warn('voice',e))}
+export function hush(){vN++;if(vS)try{vS.stop()}catch(e){}vS=null}
 export function setVolume(v){vol=v;if(out)out.gain.value=v}
 const L={x:0,y:0,z:0,yaw:0};export const listener=(x,y,z,yaw)=>{L.x=x;L.y=y;L.z=z;L.yaw=yaw};
 let live=0;
