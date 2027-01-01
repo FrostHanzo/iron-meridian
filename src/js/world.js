@@ -1,6 +1,7 @@
 // World: axis-aligned collision, map-building helpers, baked light, navigation grid.
 import * as THREE from 'three';import {lift,sheet,hitGround,RELIEF} from './terrain.js';import {scatter,greens,smooth,chips,razor} from './clutter.js';
 import {getMat,TEXSCALE} from './textures.js';
+import {place as ladders,link} from './ladders.js';
 export const FH=3.2;            // floor-to-floor height
 const CELL=4,STEP=.47;
 const hex=c=>{const k=new THREE.Color(c);return[k.r,k.g,k.b]};
@@ -71,7 +72,7 @@ export class World{
     this.gx=Math.floor((b0-8)/CELL);this.gz=Math.floor((b1-8)/CELL);this.gw=Math.ceil((b2+8)/CELL)-this.gx+1;this.gh=Math.ceil((b3+8)/CELL)-this.gz+1;
     this.grid=Array.from({length:this.gw*this.gh},()=>[]);this.stamp=0;
   }
-  build(){const l=new Layout(this);this.def.build(l);if(this.def.wing)wings(this,l);this.s=1;if(FX.f[this.def.id]&&!this.def.plain)FX.f[this.def.id](this);this.s=1;this.balconies();scatter(this);this.s=1;greens(this);this.s=1;/* step any spawn clear of props */const bad=s=>this.overlap(s.x,s.y+.05,s.z,.5,1.7)||Math.abs(s.x)>this.x1-.8||Math.abs(s.z)>this.z1-.8;this.spawns=this.spawns.filter(s=>{const x=s.x,z=s.z;for(let i=0;i<60;i++){if(!bad(s))return true;const a=i*2.4,r=.35*Math.sqrt(i+1);s.x=x+Math.cos(a)*r;s.z=z+Math.sin(a)*r}return false});return this}
+  build(){const l=new Layout(this);this.def.build(l);if(this.def.wing)wings(this,l);this.s=1;if(FX.f[this.def.id]&&!this.def.plain)FX.f[this.def.id](this);this.s=1;this.balconies();ladders(this);this.s=1;scatter(this);this.s=1;greens(this);this.s=1;/* step any spawn clear of props */const bad=s=>this.overlap(s.x,s.y+.05,s.z,.5,1.7)||Math.abs(s.x)>this.x1-.8||Math.abs(s.z)>this.z1-.8;this.spawns=this.spawns.filter(s=>{const x=s.x,z=s.z;for(let i=0;i<60;i++){if(!bad(s))return true;const a=i*2.4,r=.35*Math.sqrt(i+1);s.x=x+Math.cos(a)*r;s.z=z+Math.sin(a)*r}return false});return this}
   rnd(){this.seed=(this.seed*16807)%2147483647;return this.seed/2147483647}
   // ---------- collision ----------
   col(x0,y0,z0,x1,y1,z1,mat='concrete',pen=0){
@@ -280,7 +281,7 @@ export class World{
     const L=W*2+D*2;for(let t=6;t<L-4;t+=9+R()*9){const w=7+R()*7,d=6+R()*5,off=1.6+R()*5,F=S.f[0]+(R()*(S.f[1]-S.f[0]+.99)|0),[x,z,nx,nz]=put(t,off+d/2),hx=nx?d/2:w/2,hz=nx?w/2:d/2,y=F*3+.8,m=S.m[R()*S.m.length|0],c=S.c[R()*S.c.length|0];if(R()<.16)continue;this.V(x-hx,-.4,z-hz,x+hx,y,z+hz,m,c,true);
       if(R()<S.pitch)this.roof(x-hx,z-hz,x+hx,z+hz,y,{mat:b==='snow'?'snow':'roof',tint:b==='snow'?0xffffff:[0xffffff,0xd8c8c0,0xc8b8a8][R()*3|0],hip:R()<.5,wall:m,wt:c,pitch:.5+R()*.3});else{this.V(x-hx-.12,y,z-hz-.12,x+hx+.12,y+.22,z+hz+.12,'concrete',0xd8d2c4);if(R()<.6){this.V(x-1,y+.2,z-.8,x+.8,y+1.5,z+.9,'paint',0xb4b8b0)}if(b==='mesa'&&R()<.35){this.G(new THREE.CylinderGeometry(.9,.9,1.7,18),'paint',0xb0a898,x+hx*.4,y+1.8,z);for(const q of[-.6,.6])this.V(x+hx*.4+q-.05,y,z-.05,x+hx*.4+q+.05,y+1,z+.05,'plain',0x55524a)}}
       // windows on the side that faces the map
-      for(let f=0;f<F;f++)for(let q=-w/2+1.3;q<w/2-.8;q+=2.3){const wy=f*3+1.6,X=nx?x-nx*hx:x+q,Z=nx?z+q:z-nz*hz,e=.06,W2=.55;if(R()<.12)continue;const lit=night&&R()<.5;const bx=(a,b0,g,mt,cc)=>nx?this.V(X-(nx>0?g:0),wy-b0,Z-a,X+(nx<0?g:0),wy+b0+.35,Z+a,mt,cc):this.V(X-a,wy-b0,Z-(nz>0?g:0),X+a,wy+b0+.35,Z+(nz<0?g:0),mt,cc);bx(W2+.1,.72,e,'plain',0xc8c0b0);bx(W2,.62,e+.03,lit?'emit':'chrome',lit?0xffc880:0x2a343a)}}
+      for(let f=0;f<F;f++)for(let q=-w/2+1.3;q<w/2-.8;q+=2.3){const wy=f*3+1.6,X=nx?x-nx*hx:x+q,Z=nx?z+q:z-nz*hz,e=.06,W2=.55;if(R()<.12)continue;const lit=night&&R()<.5;const bx=(a,b0,g,mt,cc)=>nx?this.V(X-(nx>0?g:0),wy-b0,Z-a,X+(nx<0?g:0),wy+b0+.35,Z+a,mt,cc):this.V(X-a,wy-b0,Z-(nz>0?g:0),X+a,wy+b0+.35,Z+(nz<0?g:0),mt,cc);bx(W2+.1,.72,e,'plain',0xc8c0b0);const gl=[0x74858f,0x5e6f7a,0x8b989c][(f*3+Math.round(q*2)+99)%3];bx(W2,.62,e+.03,lit?'emit':'chrome',lit?0xffc880:gl);if(!lit){const k=(f*5+Math.round(q*7)+99)%5;if(k<2)bx(W2,k?.1:.3,e+.035,'plain',k?0xb8ae98:0x8e887a);nx?this.V(X-(nx>0?e+.06:0),wy-.62,Z-.03,X+(nx<0?e+.06:0),wy+.97,Z+.03,'plain',0xb8b0a0):this.V(X-.03,wy-.62,Z-(nz>0?e+.06:0),X+.03,wy+.97,Z+(nz<0?e+.06:0),'plain',0xb8b0a0)}}}
     const kind=b==='snow'?'pine':b==='hills'?null:'round';for(let t=0;t<L;t+=4+R()*7){if(R()>S.tree)continue;const[x,z]=put(t,1.2+R()*12);this.tree(x,z,6+R()*5,kind||(R()<.45?'pine':'round'),false)}
     if(S.rock){const g=World.rock2||(World.rock2=(()=>{const g=new THREE.IcosahedronGeometry(1,3),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=.8+.22*Math.sin(x*3.1+y*2.2)*Math.cos(z*2.7+x)+.08*Math.sin(x*9+z*7)*Math.cos(y*8);p.setXYZ(i,x*k,y*k*.75,z*k)}g.computeVertexNormals();return g})());for(let t=0;t<L;t+=6+R()*9){if(R()>S.rock)continue;const[x,z]=put(t,3+R()*14),k=1.5+R()*4;this.G(g,b==='snow'?'snow':'concrete',b==='snow'?0xffffff:0xd0aa80,x,k*.1,z,R()*6,k*(1+R()*.6),k,k)}}}
   lamp(x,y,z,c=0xffd9a8,I=1.5,vis=true){const k=this.s;if(vis)this.V(x-.32,y,z-.12,x+.32,y+.05,z+.12,'emit',c);const q=hex(c);this.lamps.push([x*k,y-.12,z*k,q[0]*I,q[1]*I,q[2]*I])}
@@ -397,6 +398,7 @@ export class World{
     const ok=(a,b)=>{const mx=(a.x+b.x)/2,mz=(a.z+b.z)/2,f=this.floorAt(mx,mz,Math.max(a.y,b.y)+.05);if(Math.abs(f-a.y)>.47||Math.abs(f-b.y)>.47)return false;return!this.overlap(mx,Math.max(f,Math.min(a.y,b.y))+.44,mz,.345,1.3)};
     for(let r=0;r<h;r++)for(let c=0;c<w;c++)for(const n of cells[r*w+c]){const N={};for(const[k,i,j]of[['e',1,0],['w',-1,0],['s',0,1],['n',0,-1]]){const m=near(c+i,r+j,n.y);if(m&&ok(n,m)){N[k]=m;n.n.push(m.i,1)}}
       for(const[a,b,i,j]of[['e','s',1,1],['e','n',1,-1],['w','s',-1,1],['w','n',-1,-1]])if(N[a]&&N[b]){const m=near(c+i,r+j,n.y);if(m&&Math.abs(m.y-n.y)<(this.H&&m.h<.05&&n.h<.05?.6:.05)&&ok(n,m))n.n.push(m.i,1.414)}}
+    link(this,nodes,cells);
     // keep only the largest connected area so bots never aim for sealed rooftops
     const comp=new Int32Array(nodes.length).fill(-1);let best=0,bc=-1,id=0;for(let i=0;i<nodes.length;i++){if(comp[i]>=0)continue;const q=[i];comp[i]=id;let k=0;while(k<q.length){const n=nodes[q[k++]].n;for(let j=0;j<n.length;j+=2)if(comp[n[j]]<0){comp[n[j]]=id;q.push(n[j])}}if(q.length>best){best=q.length;bc=id}id++}
     const mainUp=nodes.filter(n=>comp[n.i]===bc&&n.h>2.8&&n.h<4.4);this.nav={mainUp,S,w,h,cells,nodes,comp,main:bc,mainList:nodes.filter(n=>comp[n.i]===bc)};

@@ -37,7 +37,7 @@ export function lift(w){const R=RELIEF[w.def.id];if(!R)return;const S=1,m=16,gx0
   w.H=(x,z)=>{let a=x-gx0,b=z-gz0;a=a<0?0:a>nx-1.001?nx-1.001:a;b=b<0?0:b>nz-1.001?nz-1.001:b;const i=a|0,j=b|0,n=j*nx+i;a-=i;b-=j;return a+b<=1?H[n]+(H[n+1]-H[n])*a+(H[n+nx]-H[n])*b:H[n+nx+1]+(H[n+nx]-H[n+nx+1])*(1-a)+(H[n+1]-H[n+nx+1])*(1-b)};
   // raise the collision, cutting long things into short pieces where the ground slopes under them
   const old=w.boxes;w.boxes=[];w.grid=w.grid.map(()=>[]);const tk=w.thk;w.s=1;for(const b of old){w.thk=b.thick;const add=(x0,z0,x1,z1,h)=>{const q=w.col(x0,b.y0+h-(b.y0<=.05?.6:0),z0,x1,b.y1+h,z1,b.mat,b.pen);q.f0=b.y0;q.f1=b.y1;return q};
-    if(b.mat==='clip'){const q=w.col(b.x0,-20,b.z0,b.x1,60,b.z1,'clip');q.f0=b.y0;q.f1=b.y1;continue}if(b.y0<-.5){w.gmat0=b.mat;continue}
+    if(b.mat==='clip'&&!b.hi){const q=w.col(b.x0,-20,b.z0,b.x1,60,b.z1,'clip');q.f0=b.y0;q.f1=b.y1;continue}if(b.y0<-.5){w.gmat0=b.mat;continue}
     const l=b.x1-b.x0,d=b.z1-b.z0,h=w.H((b.x0+b.x1)/2,(b.z0+b.z1)/2);let v=0;const kx=Math.max(1,Math.ceil(l/1)),kz=Math.max(1,Math.ceil(d/1));for(let i=0;i<=kx;i++)for(let j=0;j<=kz;j++)v=Math.max(v,Math.abs(w.H(b.x0+l*i/kx,b.z0+d*j/kz)-h));if(v<.09||Math.max(l,d)<1.3){add(b.x0,b.z0,b.x1,b.z1,h);continue}
     const ax=l>1.3?Math.ceil(l/.9):1,az=d>1.3?Math.ceil(d/.9):1;for(let i=0;i<ax;i++)for(let j=0;j<az;j++){const x0=b.x0+l*i/ax,x1=b.x0+l*(i+1)/ax,z0=b.z0+d*j/az,z1=b.z0+d*(j+1)/az;add(x0,z0,x1,z1,w.H((x0+x1)/2,(z0+z1)/2))}}w.thk=tk;
   w.gbox={x0:-1e3,y0:-60,z0:-1e3,x1:1e3,y1:0,z1:1e3,mat:w.gmat0||w.gmat,pen:0,st:0,ground:1};

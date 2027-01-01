@@ -33,9 +33,9 @@ function sculpt(){ // naive surface nets
   for(let v=0;v<N;v++){const x=P[v*3],y=P[v*3+1],z=P[v*3+2];let a=field(x+e,y,z)-field(x-e,y,z),b=field(x,y+e,z)-field(x,y-e,z),c=field(x,y,z+e)-field(x,y,z-e);const l=Math.hypot(a,b,c)||1;nm[v*3]=a/l;nm[v*3+1]=b/l;nm[v*3+2]=c/l;field(x,y,z,o);
     // joints: walk down the nearest finger, handing over smoothly at each knuckle
     const ch=chains[o.f],th=o.f===4;let w=[1,0,0,0];const near=ss(.012,.0,o.fd-Math.max(0,-o.palm)*.0);for(let i=0;i<3;i++){const j=J[ch[i]],s=(x-j.p.x)*j.d.x+(y-j.p.y)*j.d.y+(z-j.p.z)*j.d.z,h=th&&!i?.016:.0085,t=ss(-h,h,s)*(i?1:near);w[i+1]=w[i]*t;w[i]*=1-t}
-    si.set([0,ch[0],ch[1],ch[2]],v*4);sw.set(w,v*4);
+    if(z>-.008){const t=ss(-.008,.030,z);si.set([0,J.length,ch[1],ch[2]],v*4);sw.set([1-t,t,0,0],v*4)}else{si.set([0,ch[0],ch[1],ch[2]],v*4);sw.set(w,v*4)}
     // colour: grippy palm, woven back, black guards, strap
-    const ps=ss(-.15,-.55,nm[v*3+1]),hd=o.hard<.0012,cf=o.cuff<.0006;let k=hd?[.022,.023,.026]:cf?[.030,.030,.031]:[mix(.082,.030,ps),mix(.080,.029,ps),mix(.068,.028,ps)];const seam=!hd&&!cf&&Math.abs(nm[v*3+1])<.13?.62:1;let crease=1;if(o.fd<.002)for(let i=1;i<3;i++){const j=J[ch[i]],s=(x-j.p.x)*j.d.x+(y-j.p.y)*j.d.y+(z-j.p.z)*j.d.z;crease*=1-.42*Math.exp(-Math.pow(s/.0016,2))*(hd?0:1)}
+    const ps=ss(-.15,-.55,nm[v*3+1]),hd=o.hard<.0012,cf=o.cuff<.0006;let k=hd?[.022,.023,.026]:cf?[.030,.030,.031]:[mix(.082,.030,ps),mix(.080,.029,ps),mix(.068,.028,ps)];const seam=!hd&&!cf&&Math.abs(nm[v*3+1])<.10?.86:1;let crease=1;if(o.fd<.002)for(let i=1;i<3;i++){const j=J[ch[i]],s=(x-j.p.x)*j.d.x+(y-j.p.y)*j.d.y+(z-j.p.z)*j.d.z;crease*=1-.42*Math.exp(-Math.pow(s/.0016,2))*(hd?0:1)}
     const gap=ss(0,.006,Math.abs(o.fd-o.palm)+.003);k=k.map(q=>q*seam*crease*(.62+.38*gap));col.set(k,v*3);rg[v]=hd?.34:cf?.7:mix(.94,.74,ps);uv[v*2]=x*60;uv[v*2+1]=(z+y*.6)*60}
   return{P,I,nm,col,si,sw,uv,rg}}
 const EDGE=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
@@ -45,7 +45,8 @@ const lampU={value:new THREE.Color(0)};
 const cloth=(o={})=>{const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,metalness:0,bumpMap:weaveTex(),bumpScale:.7,...o});m.onBeforeCompile=s=>{s.uniforms.lampU=lampU;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float rg;varying float vR;').replace('#include <begin_vertex>','#include <begin_vertex>\nvR=rg;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vR;uniform vec3 lampU;').replace('#include <roughnessmap_fragment>','float roughnessFactor=vR;').replace('#include <opaque_fragment>','{float f=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);outgoingLight+=diffuseColor.rgb*pow(f,2.5)*(vec3(.5)+lampU*1.6);}\n#include <opaque_fragment>')};m.customProgramCacheKey=()=>'cloth';return m};
 function hand(side){data=data||sculpt();const D=data,mir=side<0,g=new THREE.BufferGeometry(),P=new Float32Array(D.P),N=D.nm.slice(),I=D.I.slice();if(mir){for(let i=0;i<P.length;i+=3){P[i]*=-1;N[i]*=-1}for(let i=0;i<I.length;i+=3){const t=I[i];I[i]=I[i+1];I[i+1]=t}}
   g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('color',new THREE.BufferAttribute(D.col,3));g.setAttribute('uv',new THREE.BufferAttribute(D.uv,2));g.setAttribute('rg',new THREE.BufferAttribute(D.rg,1));g.setAttribute('skinIndex',new THREE.BufferAttribute(D.si,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(D.sw,4));g.setIndex(I);
-  const bones=J.map(()=>new THREE.Bone());J.forEach((j,i)=>{const b=bones[i],p=j.p.clone();if(j.pa>=0){p.sub(J[j.pa].p);bones[j.pa].add(b)}if(mir)p.x*=-1;b.position.copy(p);b.userData.p=p.clone()});
+  const bones=J.map(()=>new THREE.Bone());J.forEach((j,i)=>{const b=bones[i],p=j.p.clone();if(j.pa>=0){p.sub(J[j.pa].p);bones[j.pa].add(b)}if(mir)p.x*=-1;b.position.copy(p);b.userData.p=p.clone()});{const b=new THREE.Bone();b.position.set(0,-.002,.010);bones[0].add(b);bones.push(b)} // the wrist bends with the forearm
+ 
   const m=new THREE.SkinnedMesh(g,cloth());m.frustumCulled=false;m.add(bones[0]);m.updateMatrixWorld(true);m.bind(new THREE.Skeleton(bones));m.userData.b=bones;return m}
 function sleeve(side){ // cloth over the forearm, gathered at the cuff and creased toward the elbow
   const A=56,L=110,LN=.50,P=[],N=[],C=[],U=[],R=[],I=[];const h=(x,y)=>{const s=Math.sin(x*127.1+y*311.7+side*9)*43758.5;return s-Math.floor(s)},n2=(x,y)=>{const i=Math.floor(x),j=Math.floor(y);let a=x-i,b=y-j;a=a*a*(3-2*a);b=b*b*(3-2*b);const w=k=>((k%14)+14)%14;return mix(mix(h(w(i),j),h(w(i+1),j),a),mix(h(w(i),j+1),h(w(i+1),j+1),a),b)};
@@ -66,16 +67,25 @@ export const GRIP={
   hook:{f:[[.75,1.25,.6],[.8,1.3,.6],[1.0,1.4,.7],[1.1,1.4,.7]],t:[.45,.5,.3,.3]},
   ball:{f:[[.55,.75,.5],[.55,.8,.5],[.62,.82,.5],[.75,.85,.5]],t:[.15,.55,.2,.3]},
 };
+// How each hand really sits on a gun, solved against the grip's shape: contact point, palm direction, finger direction, finger bends.
+// Right hand: web high behind the grip, three fingers round the front, thumb forward along the left side. On pistols the left
+// hand closes over those fingers with its thumb laid just below the other. guardN and guardW are a slim and a wide fore-end.
+export const HOLD={
+pistol_rest:{p:[0.0128,-0.044,0.0463],P:[-0.9517,-0.2331,0.1997],F:[0.2873,0.0042,-0.9578],f:[[-0.1504,0.9639,0.0284],[0.5325,1.1901,0.9618],[0.6958,0.8571,1.0969],[0.8462,0.3319,1.064]],t:[-0.0838,0.5463,0.034,0.1707]},
+pistol_fire:{p:[0.0152,-0.0437,0.0456],P:[-0.9751,-0.2101,-0.0712],F:[0.3135,-0.0119,-0.9495],f:[[-0.0699,1.5989,0.0462],[0.6426,1.0637,1.0042],[0.776,0.7697,1.102],[0.8932,0.3096,1.0484]],t:[-0.1587,0.63,0.0538,0.1938]},
+support:{p:[-0.0368,-0.0581,0.0058],P:[0.9821,-0.0947,0.1631],F:[0.0184,-0.2879,-0.9575],f:[[0.768,0.7985,0.5123],[0.8384,0.8101,0.5219],[0.8936,0.5434,0.5559],[0.8947,0.5541,0.5362]],t:[0.232,-0.1814,-0.0923,-0.0752]},
+guardN:{p:[-0.0003,-0.0232,0.0113],P:[0.1726,0.9581,-0.2287],F:[0.6562,0.0887,-0.7493],f:[[0.4733,0.3206,0.6471],[0.76,0.4301,1.1246],[1.0196,0.2418,1.124],[0.964,0.3409,1.1013]],t:[0.1078,0.7704,-0.2804,-0.135]},
+guardW:{p:[0.0016,-0.0202,0.0154],P:[0.1015,0.9893,-0.1049],F:[0.6897,0.1269,-0.7128],f:[[0.3173,0.1989,0.9311],[0.5233,0.5861,1.1204],[0.7328,0.498,1.1205],[0.7186,0.4579,1.1019]],t:[-0.0308,0.5623,-0.2318,-0.1097]}};
+export const hold=(a,b,t)=>({p:a.p.map((v,i)=>mix(v,b.p[i],t)),P:a.P.map((v,i)=>mix(v,b.P[i],t)),F:a.F.map((v,i)=>mix(v,b.F[i],t)),...blend(a,b,t)});
 export const blend=(a,b,t)=>t<=0?a:t>=1?b:{f:a.f.map((q,i)=>q.map((v,j)=>mix(v,b.f[i][j],t))),t:a.t.map((v,i)=>mix(v,b.t[i],t))};
 const mm=new THREE.Matrix4(),hx=V(),hy=V(),hz=V(),EU=new THREE.Euler();
 export const handQ=(P,F)=>{hz.copy(F).negate().normalize();hy.copy(P).negate();hy.addScaledVector(hz,-hy.dot(hz)).normalize();hx.crossVectors(hy,hz);return new THREE.Quaternion().setFromRotationMatrix(mm.makeBasis(hx,hy,hz))};
 export class Arms{
-  constructor(parent){this.g=new THREE.Group();parent.add(this.g);this.R={h:hand(1),s:sleeve(1),k:1};this.L={h:hand(-1),s:sleeve(-1),k:-1};for(const a of[this.R,this.L])this.g.add(a.h,a.s);this.mats=[this.R.h,this.R.s,this.L.h,this.L.s].map(m=>m.material);
-    const w=new THREE.Group(),dk=new THREE.MeshStandardMaterial({color:0x101113,roughness:.45,metalness:.4});const b=new THREE.Mesh(new THREE.TorusGeometry(.0345,.0045,8,32).scale(1.04,.84,2.1),dk);const f=new THREE.Mesh(new THREE.CylinderGeometry(.0165,.0175,.009,24),dk);f.position.set(0,.0335,0);const gl=new THREE.Mesh(new THREE.CircleGeometry(.0128,24).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0x0a1216,roughness:.08,metalness:.6,emissive:0x0c3a34,emissiveIntensity:.5}));gl.position.set(0,.0383,0);w.add(b,f,gl);w.position.set(0,-.002,.052);this.L.h.add(w)}
+  constructor(parent){this.g=new THREE.Group();parent.add(this.g);this.R={h:hand(1),s:sleeve(1),k:1};this.L={h:hand(-1),s:sleeve(-1),k:-1};for(const a of[this.R,this.L])this.g.add(a.h,a.s);this.mats=[this.R.h,this.R.s,this.L.h,this.L.s].map(m=>m.material);}
   light(l){lampU.value.setRGB(l.r,l.g,l.b)}
   fingers(a,G){const B=a.h.userData.b,k=a.k;for(let f=0;f<4;f++)for(let i=0;i<3;i++)B[1+f*3+i].quaternion.setFromEuler(EU.set(-G.f[f][i],i?0:k*(-SPL[f]*Math.min(1,G.f[f][0])),0,'YXZ'));const T=G.t;B[13].quaternion.setFromEuler(EU.set(0,-T[0]*k,T[1]*k,'ZYX'));B[14].quaternion.setFromEuler(EU.set(-T[2]*.35,-T[2]*k,0,'YXZ'));B[15].quaternion.setFromEuler(EU.set(-T[3]*.35,-T[3]*k,0,'YXZ'))}
   // everything here is in camera space: wrist position p, palm normal P, finger direction F, shoulder anchor
   set(a,p,q,G,sh,pole){a.h.position.copy(p);a.h.quaternion.copy(q);this.fingers(a,G);const back=V(0,0,1).applyQuaternion(q);// the forearm leaves along the wrist, eased toward the elbow
     const d=sh.clone().sub(p),L=d.length(),up=.27,lo=.29;d.normalize();const x=Math.min(L,up+lo-.005),h=Math.sqrt(Math.max(0,lo*lo-Math.pow((lo*lo-up*up+x*x)/(2*x),2))),along=(lo*lo-up*up+x*x)/(2*x);const pl=pole.clone().addScaledVector(d,-pole.dot(d)).normalize();const el=d.multiplyScalar(along).addScaledVector(pl,h).normalize().multiplyScalar(.62).addScaledVector(back,.55).normalize();
-    hz.copy(el);hy.set(0,1,0).applyQuaternion(q);hy.addScaledVector(hz,-hy.dot(hz)).normalize();hx.crossVectors(hy,hz);a.s.quaternion.setFromRotationMatrix(mm.makeBasis(hx,hy,hz));a.s.position.copy(p).addScaledVector(back,.004)}
+    hz.copy(el);hy.set(0,1,0).applyQuaternion(q);hy.addScaledVector(hz,-hy.dot(hz)).normalize();hx.crossVectors(hy,hz);a.s.quaternion.setFromRotationMatrix(mm.makeBasis(hx,hy,hz));const wr=a.h.userData.b[J.length];wr.quaternion.copy(q).invert().multiply(a.s.quaternion);a.s.position.set(0,-.002,.010).applyQuaternion(q).add(p).addScaledVector(el,-.014)}
 }
