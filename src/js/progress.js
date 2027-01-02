@@ -8,7 +8,7 @@ export const MAXL=55,MAXP=10,need=l=>l<MAXL?800+(l-1)*150:5000; // XP from level
 export const TOP=Array.from({length:MAXL-1},(_,i)=>need(i+1)).reduce((a,b)=>a+b,0);
 // after the last prestige there is no top level any more
 export const rankOf=(x,on=S.pr>=MAXP)=>{let l=1;while((on||l<MAXL)&&x>=need(l)){x-=need(l);l++}const max=!on&&l>=MAXL;return{l,max,p:max?1:x/need(l),in:x,of:need(l)}};
-const NEW=()=>({v:0,open:{},perm:{},pt:0,pr:0,sp:0,g:{},s:{},ch:{},card:'',seen:0,tc:null,vr:{},dr:2,ad:0,dt:0,bx:0,bf:0,cs:'',it:{},eq:{...DEFW,gest:['salute','thumb','wave'],emote:['cheer','clap','salute']}}),S=Object.assign(NEW(),load('im_prog'));
+const NEW=()=>({v:0,open:{},perm:{},pt:0,pr:0,sp:0,g:{},s:{},ch:{},card:'',seen:0,tc:null,vr:{},dr:2,ad:0,ik:10,kt:0,dt:0,bx:0,bf:0,cs:'',it:{},eq:{...DEFW,gest:['salute','thumb','wave'],emote:['cheer','clap','salute']}}),S=Object.assign(NEW(),load('im_prog'));
 export const total=()=>xp.x,rank=()=>rankOf(xp.x),prestige=()=>S.pr,stats=()=>S.s,everything=()=>cfg.unl==='all';
 let dirty=0;export const flush=()=>{dirty=0;save('im_prog',S);save('im_xp',xp)};
 addEventListener('pagehide',()=>{if(dirty)flush()});
@@ -87,12 +87,18 @@ export const card=()=>S.card,setCard=id=>{S.card=id;flush()},hasCard=id=>!id||ev
 // ---- telling the player ----
 let say=()=>{};export const onNews=f=>{say=f};export let news=[];
 const tell=(kind,a,b,ic)=>{news.push({kind,a,b,ic});say({kind,a,b,ic})};
-export function add(n){if(!(n>0))return;const a=rank().l;xp.x=master()?xp.x+Math.round(n):Math.min(TOP,xp.x+Math.round(n));dirty=1;const b=rank().l;for(let l=a+1;l<=b;l++){if(l===20||l===30||l===40){S.ad++;tell('drop','Advanced supply drop','Three items. Open it in Barracks')}const L=locked().filter(q=>q[2]===l&&!has(q[0],q[1])).map(q=>nameOf(q[0],q[1]));tell('lvl',`Level ${l}`,everything()||!left()?'':L.length?`1 unlock token. New: ${L.join(', ')}`:'1 unlock token',l);if(master()&&l%100===0)tell('tag',`${colorOf(l/100).n} name tag`,`Master level ${l}. It is on your name now`,l/100)}if(b>a){if(b===MAXL&&S.pr<MAXP)tell('pr','Prestige ready','Open Barracks to start over with a new badge');flush()}}
+export function add(n){if(!(n>0))return;const a=rank().l;xp.x=master()?xp.x+Math.round(n):Math.min(TOP,xp.x+Math.round(n));dirty=1;const b=rank().l;for(let l=a+1;l<=b;l++){keys(2);if(l===20||l===30||l===40){S.ad++;tell('drop','Advanced supply drop','Three items. Open it in Barracks')}const L=locked().filter(q=>q[2]===l&&!has(q[0],q[1])).map(q=>nameOf(q[0],q[1]));tell('lvl',`Level ${l}`,everything()||!left()?'':L.length?`1 unlock token. New: ${L.join(', ')}`:'1 unlock token',l);if(master()&&l%100===0)tell('tag',`${colorOf(l/100).n} name tag`,`Master level ${l}. It is on your name now`,l/100)}if(b>a){if(b===MAXL&&S.pr<MAXP)tell('pr','Prestige ready','Open Barracks to start over with a new badge');flush()}}
 function count(id,n=1){S.s[id]=(S.s[id]||0)+n;const c=CH.find(q=>q.id===id);if(!c)return;for(let t=S.ch[id]||0;t<3&&S.s[id]>=c.t[t];t=S.ch[id]){S.ch[id]=t+1;tell('ch',`${c.n} ${TIER[t]}`,`+${CXP[t].toLocaleString()} XP${t?'':' and a calling card'}`);add(CXP[t])}}
 
 // ---- supply drops ----
 // Earned by playing and nothing else. Every one holds three different items, at least one of them a weapon variant. An advanced one has better odds and at least one Professional or Elite item.
-export const EVERY=480;const RAR=[[.62,.29,.09],[.44,.41,.15]],DUP=[500,1000,2500];
+export const EVERY=480;
+// Iron Keys: one for every minute and a half in a match, more for seeing it through, for winning, for levelling up and for
+// items you had already. They buy drops. There is no other way to get them and nothing else to spend them on.
+export const KEYT=90,COST={n:10,a:30};const DKEY=[1,2,5];let mt=0,mk=0;const keys=n=>{S.ik+=n;mk+=n;dirty=1};
+export const wallet=()=>({k:S.ik,p:S.kt/KEYT,left:KEYT-S.kt});
+export function buyDrop(t){if(S.ik<COST[t])return false;S.ik-=COST[t];t==='a'?S.ad++:S.dr++;flush();return true}
+const RAR=[[.62,.29,.09],[.44,.41,.15]],DUP=[500,1000,2500];
 export const drops=()=>({n:S.dr,a:S.ad,p:S.dt/EVERY,left:EVERY-S.dt,xp:S.bx,fast:S.bf,cs:S.cs}),varN=b=>varsOf(b).filter(hasVar).length,varAll=()=>Object.keys(S.vr).length;
 // ---- what you wear and do ----
 {const E=NEW().eq;S.eq={...E,...S.eq};for(const k in WEAR){const ok=q=>Object.hasOwn(WEAR[k],q);if(k==='gest'||k==='emote'){const a=Array.isArray(S.eq[k])?S.eq[k]:[];S.eq[k]=[0,1,2].map(i=>ok(a[i])?a[i]:E[k][i])}else if(!ok(S.eq[k]))S.eq[k]=E[k]}}
@@ -104,8 +110,8 @@ export function putW(s,k,i=0){if(!hasW(s,k))return false;if(s==='gest'||s==='emo
 const roll=W=>{let q=Math.random();for(let i=0;i<3;i++)if((q-=W[i])<0)return i;return 0},one=L=>L[Math.random()*L.length|0];
 export function openDrop(adv){if(adv?S.ad<1:S.dr<1)return null;adv?S.ad--:S.dr--;const n=3,out=[],B=Object.keys(GUNS).filter(k=>!GUNS[k].streak),mine=B.filter(k=>has('g',k)),got=new Set();
   for(let i=0;i<n;i++){let t=roll(RAR[adv?1:0]);if(adv&&i===n-1&&!out.some(o=>o.t>0))t=Math.max(1,t);
-    let z=Math.random();if(z>=.85&&got.has('boost'))z=Math.random()*.85;if(i&&z>=.45&&z<.85){let id;for(let k=0;k<40;k++){id=one(ALLW.filter(q=>{const[s,w]=q.split(':');return WEAR[s][w].t===t}));if(!got.has(id)&&(k>3||!S.it[id]))break}const dup=!!S.it[id];got.add(id);if(dup)add(DUP[t]);else S.it[id]=1;out.push({k:'wear',t,id,dup,xp:dup?DUP[t]:0})}
-    else if(!i||z<.45){let id;for(let k=0;k<40;k++){const b=one(Math.random()<.6?mine:B);id=one(varsOf(b).filter(v=>GUNS[v].tier===t));if(!got.has(id)&&(k>3||!S.vr[id]))break}const dup=!!S.vr[id];got.add(id);if(dup)add(DUP[t]);else S.vr[id]=1;out.push({k:'var',t,id,dup,xp:dup?DUP[t]:0,open:has('g',baseOf(id))})}
+    let z=Math.random();if(z>=.85&&got.has('boost'))z=Math.random()*.85;if(i&&z>=.45&&z<.85){let id;for(let k=0;k<40;k++){id=one(ALLW.filter(q=>{const[s,w]=q.split(':');return WEAR[s][w].t===t}));if(!got.has(id)&&(k>3||!S.it[id]))break}const dup=!!S.it[id];got.add(id);if(dup){add(DUP[t]);keys(DKEY[t])}else S.it[id]=1;out.push({k:'wear',t,id,dup,ik:dup?DKEY[t]:0,xp:dup?DUP[t]:0})}
+    else if(!i||z<.45){let id;for(let k=0;k<40;k++){const b=one(Math.random()<.6?mine:B);id=one(varsOf(b).filter(v=>GUNS[v].tier===t));if(!got.has(id)&&(k>3||!S.vr[id]))break}const dup=!!S.vr[id];got.add(id);if(dup){add(DUP[t]);keys(DKEY[t])}else S.vr[id]=1;out.push({k:'var',t,id,dup,ik:dup?DKEY[t]:0,xp:dup?DUP[t]:0,open:has('g',baseOf(id))})}
     else{got.add('boost');const m=[15,30,45][t],r=Math.random();if(r<.4){S.bx+=m*60;out.push({k:'xp',t,m})}else if(r<.75){S.bf+=m*60;out.push({k:'fast',t,m})}else{S.cs=one([['uav','seek','rc'],['cuav','sentry','care'],['strike','guard','heli']][t]);out.push({k:'streak',t,id:S.cs})}}}
   flush();return out}
 // a scorestreak from a drop waits for the next match that allows them
@@ -113,8 +119,9 @@ export function takeStreak(){const s=S.cs;if(s){S.cs='';flush()}return s}
 
 // ---- the match ----
 let hw=0,run=0,last=-9,t0=0,got=0;
-export function begin(){hw=0;run=0;last=-9;got=0;news=[]}
+export function begin(){mt=mk=0;hw=0;run=0;last=-9;got=0;news=[]}
 export function tick(sc,dt){if(sc>hw){const d=sc-hw;hw=sc;got+=d;add(d*(S.bx>0?2:1))}
+  mt+=dt;S.kt+=dt;if(S.kt>=KEYT){S.kt-=KEYT;keys(1)}
   // a drop comes with time played, twice as fast under Rapid supply
   if(S.bx>0)S.bx=Math.max(0,S.bx-dt);S.dt+=dt*(S.bf>0?2:1);if(S.bf>0)S.bf=Math.max(0,S.bf-dt);if(S.dt>=EVERY){S.dt-=EVERY;S.dr++;dirty=1;tell('drop','Supply drop earned','Three items. Open it in Barracks')}dirty=1;t0+=dt;if(t0>6){t0=0;if(dirty)flush()}}
 export const died=()=>{run=0;count('dth')},called=()=>count('c');
@@ -126,7 +133,7 @@ export function kill(o,w,perks,time,party,foe){o={...o,gun:baseOf(o.gun||'')};di
   s.k++;if(was)s.ob++;s.x+=100+(o.head?25:0);if(o.head)s.h++;if(o.full)s.o++;if(o.dist>32)s.l++;if(dbl)s.d++;if(!w||!w.atts.length)s.na++;if(!perks)s.np++;
   if(!everything()){const l1=wlevel(id).l;for(let l=l0+1;l<=l1;l++)tell('gun',`${g.name} level ${l}`,`${ATTS[attsOf(id)[l-2]].name} unlocked`,attsOf(id)[l-2]);for(const c in CAMOS)if(!c0.includes(c)&&hasCamo(id,c))tell('camo',`${CAMOS[c]} camo`,`Unlocked for the ${g.name}`,c)}
   if(!was&&golds(id))count('g')}
-export function finish(win,sc){const b=Math.round(Math.max(0,sc)*(win?.25:.1));count('mt');if(win)count('win');add(b);flush();return{got:got+b,bonus:b}}
+export function finish(win,sc){const b=Math.round(Math.max(0,sc)*(win?.25:.1));count('mt');if(win)count('win');if(mt>=90)keys(win?3:1);add(b);const k=mk;flush();return{got:got+b,bonus:b,keys:k}}
 
 // ---- classes ----
 // what a player already has on when this starts stays theirs, attachments and camos included

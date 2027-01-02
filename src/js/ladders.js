@@ -1,10 +1,8 @@
 // Ladders and the high spots they lead to. place() runs while a map is being built: it finds flat roofs near the middle
 // of the map, looks for a bare stretch of wall with clear ground below and a clear roof above, and puts ladders there.
 // A map with too few usable roofs gets scaffold lookouts instead. link() runs once the ground has its final shape.
-const PAR=.55; // height of the low wall round a flat roof
+const PAR=.38; // height of the low wall round a flat roof
 export function place(w){w.ladders=w.ladders||[];const D=w.def;if(D.noladder)return;w.s=1;const FH=3.2,X=Math.max(-w.x0,w.x1),Z=Math.max(-w.z0,w.z1),hs=[];
-  // nobody may walk through a pitched roof now that flat ones next door can be reached
-  for(const[o,s]of w.houses||[])if(o.gable){const r=s<0?[-o.x1,-o.z1,-o.x0,-o.z0]:[o.x0,o.z0,o.x1,o.z1],b=w.col(r[0]-.4,(o.f||1)*FH+.05,r[1]-.4,r[2]+.4,30,r[3]+.4,'clip');b.hi=1}
   for(const[o,s]of w.houses||[]){if(o.gable||o.noroof||(o.f||1)>2||o.noup)continue;const r=s<0?[-o.x1,-o.z1,-o.x0,-o.z0]:[o.x0,o.z0,o.x1,o.z1],cx=(r[0]+r[2])/2,cz=(r[1]+r[3])/2;if(r[2]-r[0]<3.4||r[3]-r[1]<3.4||Math.abs(cx)>X*.68||Math.abs(cz)>Z*.92)continue;hs.push({r,Y:(o.f||1)*FH,cx,cz,d:Math.hypot(cx,cz*.8)+((o.f||1)>1?-2:0)})}
   hs.sort((a,b)=>Math.round((a.d-b.d)*10)||a.cx-b.cx);let roofs=0;
   for(const h of hs){if(roofs>=5)break;const[x0,z0,x1,z1]=h.r,S=[];
