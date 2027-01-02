@@ -12,7 +12,7 @@ export class Post{
       vec3 aces(vec3 c){const mat3 I=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777),O=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);c*=ex/.6;return clamp(O*rrt(I*c),0.,1.);}
       float hs(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);}
       void main(){vec2 d=u-.5;float r=length(d*vec2(asp,1.))*1.15;vec3 c=texture2D(t,u).rgb;if(ca>0.){vec2 o=d*r*r*ca*.016;c.r=texture2D(t,u+o).r;c.b=texture2D(t,u-o).b;}
-        vec3 n=texture2D(t,u+vec2(p.x,0.)).rgb+texture2D(t,u-vec2(p.x,0.)).rgb+texture2D(t,u+vec2(0.,p.y)).rgb+texture2D(t,u-vec2(0.,p.y)).rgb;vec3 s=c-n*.25;c=max(c+clamp(s*sh*.60,-.05-.06*sh,.05+.06*sh),0.); // a touch of sharpening
+        vec3 n=texture2D(t,u+vec2(p.x,0.)).rgb+texture2D(t,u-vec2(p.x,0.)).rgb+texture2D(t,u+vec2(0.,p.y)).rgb+texture2D(t,u-vec2(0.,p.y)).rgb;vec3 s=c-n*.25;c=max(c+clamp(s*sh*.45,-.035-.045*sh,.035+.045*sh),0.); // a touch of sharpening
         vec3 g0=texture2D(b0,u).rgb,g1=texture2D(b1,u).rgb,g2=texture2D(b2,u).rgb;
         c=mix(c,g0,ads*smoothstep(.36,.95,r)*.85);
         if(bl>0.){c+=(max(g0-1.,0.)*.10+max(g1-.85,0.)*.16+max(g2-.75,0.)*.20)*bl;c=mix(c,g2,.012*min(bl,1.));} // glow off bright things, faint haze

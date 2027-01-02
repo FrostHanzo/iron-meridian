@@ -7,13 +7,43 @@ import {openW,headPart,backPart,FITS,gestPose,EMOTE} from './outfit.js';
 const V=()=>new THREE.Vector3(),Q=()=>new THREE.Quaternion();
 const t1=V(),t2=V(),t3=V(),t4=V(),t5=V(),t6=V(),q1=Q(),q2=Q(),q3=Q(),UP=new THREE.Vector3(0,1,0),mm=new THREE.Matrix4();
 let gltf;
-// desaturate the kit and re-dye it: team 0 field tan and olive, team 1 charcoal with a rust cast, arms dark
-const DYE=[[[.27,.245,.17],[.055,.06,.042]],[[.20,.178,.158],[.040,.037,.040]],[[.095,.09,.066],[.022,.022,.021]],[[.30,.34,.20],[.085,.022,.018]]];
-function dye(m,k){const u={kA:{value:new THREE.Color(...DYE[k][0])},kB:{value:new THREE.Color(...DYE[k][1])},rimC:{value:k===3?new THREE.Color(.10,.20,.03):new THREE.Color(k===1?.10:.07,k===1?.07:.085,k===1?.06:.09)}};m.color.set(0xffffff);m.userData.dye=u;m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);const F='uniform vec3 kA,kB,rimC;vec3 dyeIt(vec3 c){float l=dot(c,vec3(.3,.59,.11));return mix(kB,kA,smoothstep(.015,.42,l))*(.72+l*.8);}\n';
-  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+F).replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb=dyeIt(diffuseColor.rgb);').replace('#include <emissivemap_fragment>','totalEmissiveRadiance*=diffuseColor.rgb;').replace('#include <opaque_fragment>','{float f=1.-clamp(dot(normalize(normal),normalize(vViewPosition)),0.,1.);outgoingLight+=rimC*pow(f,3.)*(totalEmissiveRadiance*6.+.12);}\n#include <opaque_fragment>')};m.customProgramCacheKey=()=>'dye'}
-export async function loadSoldier(){const t=atob((await import('./soldier-data.js')).default),u=new Uint8Array(t.length);for(let i=0;i<u.length;i++)u[i]=t.charCodeAt(i);
-  // plain <img> decoding: the bitmap path fetches blob: URLs, which a strict page policy blocks
-  const keep=window.createImageBitmap;window.createImageBitmap=undefined;try{const L=new GLTFLoader();const p=new Promise((s,e)=>L.parse(u.buffer,'',s,e));gltf=await p}finally{window.createImageBitmap=keep}return gltf}
+// each texel says what it is made of (cloth, webbing, glove or metal); cloth and webbing take the team's colours
+// team 0 field tan and olive, team 1 charcoal with a rust cast, 2 arms, 3 infected
+const DYE=[[[.215,.180,.118],[.088,.080,.052]],[[.108,.108,.114],[.062,.054,.050]],[[.095,.09,.066],[.022,.022,.021]],[[.17,.185,.11],[.085,.04,.03]]];
+const TEX={};
+const HEADER=`uniform vec3 kA,kB,rimC,kG;uniform float kM,kZ;uniform vec3 kT;uniform sampler2D kMask;float sRo,sMe,sSk,sEye;
+float hsh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+vec3 kit(vec3 c,vec2 uv,float ao){vec3 m=texture2D(kMask,uv).rgb;float body=step(uv.x,.6667);float l=sqrt(max(c.r,0.))*1.62;
+#ifdef NEAR
+  {vec2 q=uv*vec2(3072.,2048.)*1.9;float k=step(.5,fract((floor(q.x*.5)+floor(q.y*.5))*.5));float w=mix(abs(sin(q.x*1.5708)),abs(sin(q.y*1.5708)),k),n=hsh(floor(q*.5));l=mix(.80,l,.62)*(.80+.26*w+.10*(n-.5));}
+#endif
+
+  float gl=body*clamp(m.b*2.,0.,1.),w=max(0.,1.-m.r-m.g-gl);sMe=(1.-body)*smoothstep(.5,.9,m.b);
+  if(uv.x>.6667&&uv.y<.29)c*=kT;
+  vec3 o=c*w+kA*l*l*1.35*m.r+kB*l*l*1.45*m.g+kG*l*l*1.1*gl;
+  vec2 h=vec2(uv.x*3.-2.,uv.y*2048./896.);sSk=0.;sEye=0.;
+  if(h.x>0.&&h.y<1.){float face=step(h.y,.66);float eye=step(h.x,.355)*step(.84,h.y)*step(.14,h.x);sSk=max(face,eye);
+    float q=smoothstep(.155,.135,abs(h.x-.5))*smoothstep(.052,.036,abs(h.y-.282));
+    float k=kM*face*(1.-q);if(k>.001){float kn=.72+.28*sin(h.x*900.)*sin(h.y*820.);o=mix(o,(kB*.55+.012)*kn,k);sSk*=1.-k;}
+    if(kZ>.5){float g=dot(c,vec3(.3,.59,.11));vec3 z=mix(vec3(g),c,.25)*vec3(.62,.95,.55)*1.1;z=mix(z,vec3(.10,.012,.01),smoothstep(.55,.8,hsh(floor(h*38.))*.55+hsh(floor(h*9.))*.45)*.55*face);o=mix(o,z,sSk);float d=length((h-vec2(.262,.925))*vec2(1.,1.14));sEye=eye*smoothstep(.055,.03,d);}}
+  return o*mix(.30,1.,ao);}\n`;
+export const KIT=TEX;export const TEAMC=DYE;export function dye(m,k,near){const u={kA:{value:new THREE.Color(...DYE[k][0])},kB:{value:new THREE.Color(...DYE[k][1])},kG:{value:new THREE.Color(.05,.05,.048)},kM:{value:k===1?1:0},kZ:{value:k===3?1:0},kT:{value:new THREE.Color(1,1,1)},kMask:{value:TEX[k===1?'Bm':'Am']},rimC:{value:k===3?new THREE.Color(.10,.20,.03):new THREE.Color(k===1?.10:.07,k===1?.07:.085,k===1?.06:.09)}};m.color.set(0xffffff);m.userData.dye=u;m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+HEADER)
+  .replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb=kit(diffuseColor.rgb,vMapUv,vColor.r);').replace('#include <color_fragment>','')
+  .replace('#include <roughnessmap_fragment>','vec3 nrT=texture2D(normalMap,vNormalMapUv).xyz;float roughnessFactor=clamp(nrT.z,.16,1.);').replace('#include <metalnessmap_fragment>','float metalnessFactor=sMe*.9;')
+  .replace('#include <normal_fragment_maps>','{vec3 mapN=vec3(nrT.xy*2.-1.,0.);mapN.xy*=normalScale;mapN.z=sqrt(max(.05,1.-dot(mapN.xy,mapN.xy)));normal=normalize(tbn*mapN);}')
+  .replace('#include <emissivemap_fragment>','totalEmissiveRadiance*=diffuseColor.rgb*vColor.r;totalEmissiveRadiance+=vec3(1.5,1.9,.15)*sEye;')
+  // skin lets a little light round its edge
+  .replace('#include <opaque_fragment>','{float f=1.-clamp(dot(normalize(normal),normalize(vViewPosition)),0.,1.);outgoingLight+=rimC*pow(f,3.)*(totalEmissiveRadiance*6.+.10)*vColor.r;outgoingLight+=diffuseColor.rgb*vec3(.55,.16,.08)*sSk*f*f*.5*(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse);}\n#include <opaque_fragment>')};m.defines={...m.defines,...(near?{NEAR:1}:{})};m.customProgramCacheKey=()=>near?'kitn':'kit'}
+const bytes=t=>{const b=atob(t),u=new Uint8Array(b.length);for(let i=0;i<u.length;i++)u[i]=b.charCodeAt(i);return u};
+export async function loadSoldier(){const D=(await import('./soldier-data.js')).default,L=new GLTFLoader();
+  const pic=(k,srgb)=>new Promise((s,e)=>{const i=new Image();i.onload=()=>{const t=new THREE.Texture(i);t.flipY=false;t.anisotropy=8;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;TEX[k]=t;s()};i.onerror=()=>e(new Error('soldier picture '+k));i.src='data:image/webp;base64,'+D[k]});
+  const[g]=await Promise.all([new Promise((s,e)=>L.parse(bytes(D.glb).buffer,'',s,e)),...['Ac','Bc'].map(k=>pic(k,1)),...['An','Am','Bn','Bm'].map(k=>pic(k))]);gltf=g;
+  // index ranges: everything, bare headed, and a lighter set for soldiers far away
+  g.scene.traverse(o=>{if(!o.isSkinnedMesh)return;const U=o.userData,I=o.geometry.index.array,a=U.body+U.exo,b=a+U.tiny,h=b+U.hat,mk=(...R)=>{const q=o.geometry.clone();for(const k in o.geometry.attributes)q.setAttribute(k,o.geometry.attributes[k]);q.setIndex(new THREE.BufferAttribute(I.constructor.from(R.flatMap(([s,e])=>Array.from(I.subarray(s,e)))),1));return q};
+    const F=D.far[o.name.slice(-1)],W=new Uint16Array(bytes(F.i).buffer),far=n=>{const q=mk([0,0]);q.setIndex(new THREE.BufferAttribute(W.subarray(0,n),1));return q};
+    GEO[o.name]={full:o.geometry,mask:mk([0,h]),bare:mk([0,b]),fullFar:far(W.length),maskFar:far(W.length),bareFar:far(F.n)}});return gltf}
+const GEO={},SKIN=[[1,1,1],[1.5,1.47,1.42],[.68,.66,.66],[1.25,1.2,1.12]];
 const N=n=>'mixamorig'+n;
 function bones(root){const b={};root.traverse(o=>{if(o.name.startsWith('mixamorig'))b[o.name.replace('mixamorig','').replace(':','')]=o});return b}
 const wp=(o,v)=>v.setFromMatrixPosition(o.matrixWorld);
@@ -32,9 +62,9 @@ function curl(B,side,amt,thumb=.35,trig){for(const[f,k]of[['Index',trig??amt],['
 const gp=V(),gP=V(),gF=V();
 function hands(gunObj,U,B,curlR=.95,leftOverride){
   const gq=gunObj.getWorldQuaternion(new THREE.Quaternion());const W=(x,y,z)=>new THREE.Vector3(x,y,z).applyQuaternion(gq),L=(x,y,z)=>gunObj.localToWorld(new THREE.Vector3(x,y,z));
-  const rF=W(-.12,.02,-1).normalize(),rP=W(-1,.08,.12).normalize();const rc=L(.012,-.036,.018);const rT=rc.clone().addScaledVector(rF,-.078).addScaledVector(rP,-.026);
+  const rF=W(-.12,.02,-1).normalize(),rP=W(-1,.08,.12).normalize();const rc=L(.012,-.036,.018);const rT=rc.clone().addScaledVector(rF,-.066).addScaledVector(rP,-.021);
   let lF,lP,lc;if(U.pistol){lF=W(.55,.12,-.8).normalize();lP=W(.8,.25,.5).normalize();lc=L(-.02,-.07,-.004)}else if(U.vgrip){lF=W(.35,.15,-.95).normalize();lP=W(1,.1,.3).normalize();lc=L(-.012,U.foreY-.036,-U.foreA+.01)}else{lF=W(.62,.34,-.72).normalize();lP=W(-.18,.95,.2).normalize();lc=L(-.004,U.foreY-.004,-U.foreA)}
-  const lT=lc.clone().addScaledVector(lF,-.08).addScaledVector(lP,-.03);
+  const lT=lc.clone().addScaledVector(lF,-.07).addScaledVector(lP,U.pistol?-.026:-.022);
   if(leftOverride){lT.lerp(leftOverride.p,leftOverride.k)}
   return{rT,rQ:handQ(rP,rF),lT,lQ:handQ(lP,lF)}}
 
@@ -43,19 +73,23 @@ const lods={};export const lodGun=(id,atts,camo)=>{const k=id+(atts||[]).join()+
 export class SoldierView{
   constructor(scene,tint,shared){
     this.root=clone(gltf.scene);this.B=bones(this.root);this.group=new THREE.Group();this.group.add(this.root);scene.add(this.group);
-    this.mats=[];this.root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;const m=o.material.clone();m.metalness=.05;m.roughness=.82;if(m.map){m.map.anisotropy=8;dye(m,tint);m.emissive=new THREE.Color(0);m.emissiveMap=m.map}else{m.color.set(0x151a1c);m.roughness=.2;m.metalness=.6;if(tint===3){m.emissive=new THREE.Color(.75,1,.1);m.emissiveIntensity=1.3}}o.material=m;this.mats.push(m)}});
+    this.mats=[];const team=tint===1?'B':'A',drop=[];if(tint===3)this.hat='bare';this.root.traverse(o=>{if(!o.isMesh)return;if(o.name!=='soldier'+team){drop.push(o);return}o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;const m=new THREE.MeshStandardMaterial({map:TEX[team+'c'],normalMap:TEX[team+'n'],vertexColors:true});m.normalScale.set(1,-1);dye(m,tint);m.emissive=new THREE.Color(0);o.material=m;this.mats.push(m);this.body=o;this.geo=GEO[o.name]});for(const o of drop)o.parent.remove(o);this.lod();
+    this.tone(Math.random()*4|0);
     for(const k in this.B)this.B[k].userData.r=this.B[k].quaternion.clone();this.hipR=this.B.Hips.position.clone();
     this.mix=new THREE.AnimationMixer(this.root);const A=n=>{const a=this.mix.clipAction(gltf.animations.find(c=>c.name===n));a.play();a.setEffectiveWeight(0);return a};this.idle=A('Idle');this.walk=A('Walk');this.run=A('Run');this.idle.setEffectiveWeight(1);
     this.by=0;this.sm=0;this.cr=0;this.pr=0;this.rag=null;this.hold=new THREE.Group();scene.add(this.hold);this.wep='';this.light=0;this.kick=0;this.spr=0;this.flash=new THREE.Vector3();this.scene=scene;
     this.idle.time=Math.random()*2}
   // dress the soldier: a new head replaces the moulded helmet, the rest hangs on the bones
   wear(c){if(this.fit===c)return;this.fit=c;const w=openW(c),B=this.B;for(const g of this.extra||[]){g.parent&&g.parent.remove(g);g.traverse(o=>{const i=o.isMesh?this.mats.indexOf(o.material):-1;if(i>=0)this.mats.splice(i,1)})}this.extra=[];
-    this.root.traverse(o=>{if(!o.isSkinnedMesh)return;if(!o.userData.g0)o.userData.g0=o.geometry;if(/visor/.test(o.name))o.visible=w.head==='std';else o.geometry=w.head==='std'?o.userData.g0:bald(o)});
+    this.hat=w.head!=='std'?'bare':w.face!=='none'?'mask':'full';this.lod();
     const own=g=>{const S=new Map();g.traverse(o=>{if(!o.isMesh)return;o.receiveShadow=true;let m=S.get(o.material);if(!m){m=o.material.clone();S.set(o.material,m);this.mats.push(m)}o.material=m})};
-    if(w.head!=='std'){const g=headPart(w.head,w.face);own(g);B.Head.add(g);this.extra.push(g)}if(w.back!=='none'){const g=backPart(w.back,BACKZ);own(g);B.Spine2.add(g);this.extra.push(g);this.cape=g.getObjectByName('cape')||null}else this.cape=null;
+    if(w.head!=='std'||w.face!=='none'){const g=headPart(w.head,w.face);own(g);B.Head.add(g);this.extra.push(g)}if(w.back!=='none'){const g=backPart(w.back,BACKZ);own(g);B.Spine2.add(g);this.extra.push(g);this.cape=g.getObjectByName('cape')||null}else this.cape=null;
     for(const m of this.mats){const u=m.userData.dye;if(!u)continue;if(!u.d0)u.d0={a:u.kA.value.clone(),b:u.kB.value.clone(),r:u.rimC.value.clone()};const f=FITS[w.fit];if(f){u.kA.value.setRGB(...f[0]);u.kB.value.setRGB(...f[1]);u.rimC.value.setRGB(...f[2])}else{u.kA.value.copy(u.d0.a);u.kB.value.copy(u.d0.b);u.rimC.value.copy(u.d0.r)}}}
-  lit(light){for(const m of this.mats){m.envMapIntensity=light.a;if(m.emissiveMap){m.emissive.setRGB(light.r,light.g,light.b).multiply(m.color);m.emissiveIntensity=.55}}}
-  pose5(side,G){for(const[i,f]of['Index','Middle','Ring','Pinky'].entries())for(let j=0;j<3;j++){const b=this.B[side+'Hand'+f+(j+1)];if(b)b.quaternion.copy(b.userData.r).multiply(q1.setFromAxisAngle(hx.set(0,0,1),G.f[i][j]))}for(let i=1;i<=2;i++){const b=this.B[side+'HandThumb'+i];if(b)b.quaternion.copy(b.userData.r).multiply(q1.setFromAxisAngle(hx.set(0,0,1),Math.max(0,G.t[0])*1.1))}}
+  // four complexions, so a squad is not the same man six times
+  tone(i){const T=SKIN[i%SKIN.length];for(const m of this.mats)if(m.userData.dye)m.userData.dye.kT.value.setRGB(...T)}
+  lod(){const k=(this.hat||'full')+(this.far?'Far':'');if(this.gk!==k){this.gk=k;this.body.geometry=this.geo[k]}}
+  lit(light){for(const m of this.mats){m.envMapIntensity=light.a;if(m.userData.dye){m.emissive.setRGB(light.r,light.g,light.b).multiply(m.color);m.emissiveIntensity=.95}}}
+  pose5(side,G){for(const[i,f]of['Index','Middle','Ring','Pinky'].entries())for(let j=0;j<3;j++){const b=this.B[side+'Hand'+f+(j+1)];if(b)b.quaternion.copy(b.userData.r).multiply(q1.setFromAxisAngle(hx.set(0,0,1),G.f[i][j]))}for(let i=1;i<=2;i++){const b=this.B[side+'HandThumb'+i];if(b)b.quaternion.copy(b.userData.r).multiply(q1.setFromAxisAngle(hx.set(0,0,1),Math.max(0,G.t[0])*(G.f[1][0]>1?2.3:1.1)))}}
   // a winner's circle emote: no gun, whole body, feet on the ground unless it leaves it on purpose
   emote(k,t,p,yaw,dt,light){if(light)this.lit(light);if(this.rag){this.rag=null;for(const k in this.B)this.B[k].quaternion.copy(this.B[k].userData.r);this.B.Hips.position.copy(this.hipR)}const B=this.B,e=(EMOTE[k]||EMOTE.cheer)(t);this.hold.visible=false;this.group.visible=true;
     this.run.setEffectiveWeight(0);this.walk.setEffectiveWeight(e.walk?.85:0);this.walk.timeScale=e.walk||1;this.idle.setEffectiveWeight(e.walk?.15:1);this.mix.update(dt);
@@ -85,6 +119,7 @@ export class SoldierView{
     if(s.air){this.run.timeScale*=.25}
     this.mix.update(dt);
     const g=this.group;const pr=this.pr;g.position.set(s.x-fx*1.35*pr,s.y+.16*pr,s.z-fz*1.35*pr);const yaw=pr>.5?s.yaw:this.by;g.quaternion.setFromAxisAngle(UP,yaw+FACE);if(pr>.01){t1.set(-fz,0,fx);q1.setFromAxisAngle(t1,-1.5*pr);g.quaternion.premultiply(q1)}
+    if(pr>.01)for(const n of['LeftUpLeg','LeftLeg','RightUpLeg','RightLeg']){const b=B[n];b.quaternion.slerp(b.userData.r,pr*(this.sm>.3?.55:.9))}
     g.updateMatrixWorld(true);
     const right=t4.set(-fz,0,fx).clone(),fwd=new THREE.Vector3(fx,0,fz);
     if(this.cr>.01){ // keep the feet, sink the hips
@@ -107,7 +142,7 @@ export class SoldierView{
       // a gesture takes the left hand off the gun and holds it up where the other side can read it
       const gs=s.gest?gestPose(s.gest.k,s.gest.t):null;if(gs&&gs.w>0){const W=v=>new THREE.Vector3().addScaledVector(right,v[0]).addScaledVector(UP,v[1]).addScaledVector(fwd,-v[2]);const p=gs.p,T=head.clone().add(W([p[0]*1.7-.10,p[1]*1.25+.02,p[2]*1.12]));h.lT.lerp(T,gs.w);h.lQ.slerp(handQ(W(gs.P).normalize(),W(gs.D).normalize()),gs.w);pl2.lerp(new THREE.Vector3().addScaledVector(UP,-1).addScaledVector(right,-1.1),gs.w)}
       ik(B.RightArm,B.RightForeArm,B.RightHand,h.rT,pl);setWQ(B.RightHand,h.rQ);ik(B.LeftArm,B.LeftForeArm,B.LeftHand,h.lT,pl2);setWQ(B.LeftHand,h.lQ);
-      if(!this.curled||this.curled<3){this.curled=(this.curled||0)+1}curl(B,'Right',.95,.4,.6);if(gs&&gs.w>.4)this.pose5('Left',gs.G);else curl(B,'Left',U.pistol?.95:.62,.3)}
+      if(!this.curled||this.curled<3){this.curled=(this.curled||0)+1}curl(B,'Right',.95,.4,.6);if(gs&&gs.w>.4)this.pose5('Left',gs.G);else curl(B,'Left',U.pistol?.95:U.vgrip?1:.92,.55)}
   }
   muzzle(v){const U=this.gun.userData;return v.set(0,U.mzY,-U.muzzle-.03).applyMatrix4(this.gun.matrixWorld)}
   die(world,vel,imp,hitY){ // imp: impulse direction
@@ -131,22 +166,6 @@ export class SoldierView{
 }
 // how far the back armour stands behind the upper spine, in the bone's centimetres
 const BACKZ=17;
-// the body without its helmet, for when something else goes on the head
-const bareG=new Map();function bald(o){const g0=o.userData.g0;if(bareG.has(g0))return bareG.get(g0);const h=o.skeleton.bones.findIndex(b=>/Head$/.test(b.name)),e=o.skeleton.bones.findIndex(b=>/HeadTop_End$/.test(b.name)),J=g0.attributes.skinIndex,W=g0.attributes.skinWeight,ix=g0.index,out=[],K=['getX','getY','getZ','getW'];const on=i=>{let s=0;for(const k of K){const j=J[k](i);if(j===h||j===e)s+=W[k](i)}return s>.55};for(let i=0;i<ix.count;i+=3){const a=ix.getX(i),b=ix.getX(i+1),c=ix.getX(i+2);if(!(on(a)&&on(b)&&on(c)))out.push(a,b,c)}const g=g0.clone();g.setIndex(out);bareG.set(g0,g);return g}
 export let FACE=0;
 export function calibrate(){const r=clone(gltf.scene);r.updateMatrixWorld(true);const b=bones(r);const a=wp(b.LeftFoot,V()),c=wp(b.LeftToeBase,V());FACE=c.z>a.z?Math.PI:0;return{FACE,head:wp(b.HeadTop_End,V()).y,l:wp(b.LeftArm,V()).x}}
 
-// First-person arms: the same rig, trimmed to the arms, posed by IK onto the weapon.
-export class Arms{
-  constructor(parent,tint=0xffffff){this.root=clone(gltf.scene);this.B=bones(this.root);this.g=new THREE.Group();this.g.add(this.root);this.root.rotation.y=FACE;parent.add(this.g);this.mats=[];
-    const keep=/^(Left|Right)(Arm|ForeArm|Hand)/;this.root.traverse(o=>{if(!o.isSkinnedMesh)return;o.frustumCulled=false;const sk=o.skeleton.bones.map(b=>keep.test(b.name.replace('mixamorig','').replace(':',''))),J=o.geometry.attributes.skinIndex,Wt=o.geometry.attributes.skinWeight,ix=o.geometry.index,out=[];
-      const w=i=>{let s=0;for(let k=0;k<4;k++){const f=['getX','getY','getZ','getW'][k];if(sk[J[f](i)])s+=Wt[f](i)}return s};for(let i=0;i<ix.count;i+=3){const a=ix.getX(i),b=ix.getX(i+1),c=ix.getX(i+2);if(w(a)>.985&&w(b)>.985&&w(c)>.985)out.push(a,b,c)}
-      const g=o.geometry.clone();g.setIndex(out);o.geometry=g;const m=o.material.clone();m.metalness=.03;m.roughness=.86;dye(m,2);m.emissive=new THREE.Color(0);m.emissiveMap=m.map;o.material=m;this.mats.push(m)});
-    for(const k in this.B)this.B[k].userData.r=this.B[k].quaternion.clone();this.g.updateMatrixWorld(true);this.pr=this.B.RightArm.position.clone();this.pl=this.B.LeftArm.position.clone()}
-  pose(gun,cam,o={}){const B=this.B,U=gun.userData;for(const n of['LeftArm','LeftForeArm','LeftHand','RightArm','RightForeArm','RightHand'])B[n].quaternion.copy(B[n].userData.r);this.g.updateMatrixWorld(true);
-    let lo=null;if(o.left)lo={p:gun.localToWorld(new THREE.Vector3(...o.left)),k:o.lk??1};const h=hands(gun,U,B,.95,lo);if(o.leftWorld){h.lT.lerp(o.leftWorld,o.lwk);}
-    const place=(arm,fore,hand,T,q,sh,pole)=>{const S=cam.localToWorld(new THREE.Vector3(...sh)),d=S.distanceTo(T);if(d>.44)S.lerp(T,1-.44/d);const p=S.clone();arm.parent.worldToLocal(p);arm.position.copy(p);arm.updateMatrix();arm.updateWorldMatrix(false,true);ik(arm,fore,hand,T,pole);setWQ(hand,q)};
-    const W=(x,y,z)=>new THREE.Vector3(x,y,z).transformDirection(cam.matrixWorld);
-    place(B.RightArm,B.RightForeArm,B.RightHand,h.rT,h.rQ,[.23,-.3,.12],W(.55,-1,.1));place(B.LeftArm,B.LeftForeArm,B.LeftHand,h.lT,h.lQ,[-.22,-.34,.02],W(-.6,-1,0));
-    curl(B,'Right',.98,.45,.98-.35*(1-(o.trig||0)));curl(B,'Left',o.fist?o.fist:U.pistol?.95:U.vgrip?1.05:.66,U.pistol?1.35:.8)}
-}
